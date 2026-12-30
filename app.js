@@ -4,7 +4,7 @@ search:'M18 10a8 8 0 11-16 0 8 8 0 0116 0m-2 6 6 6',minus:'M5 12h14',heart:'M12 
 const products=[['草莓雪绒戚风',38,168,258,'鲜草莓切片，配上轻盈的香草奶油和松软的戚风胚。'],['金芒鲜奶戚风',36,158,248,'香甜芒果果肉与鲜奶油层层相叠。'],['黑巧可可戚风',39,178,268,'可可戚风胚夹入黑巧奶油，点缀微苦巧克力卷。'],['蓝莓云朵戚风',38,168,258,'蓝莓果酱融入奶油，搭配整颗新鲜蓝莓。']],sizes=['单片','6 寸','8 寸'],storeName='ElE 体验店',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),get=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return []}}
 let cart=get('eleChiffonBag'),orders=get('eleChiffonHistory'),page=0,filter=0,a,edit=-1,draft={},current
 function save(){try{localStorage.eleChiffonBag=JSON.stringify(cart);localStorage.eleChiffonHistory=JSON.stringify(orders)}catch{}}
-const photo=(i,s=0)=>`<span class="photo ${s?"whole":""}" style="--x:${i%2?100:0}%;--y:${i>1?100:0}%"></span>`,unit=v=>v.recipe?customPrice(v):products[v.i][1+v.s]+(v.c?5:0),total=()=>cart.reduce((n,v)=>n+unit(v)*v.q,0),btn=(t,f,c='btn')=>`<button class="${c}" onclick="${f}">${t}</button>`,pop=h=>{d.innerHTML=btn(ico('close'),'d.close()','circle close')+h;if(!d.open)d.showModal();d.scrollTop=0}
+const photo=(i,s=0)=>`<span class="photo ${s?"whole":""}" style="--x:${i%2?100:0}%;--y:${i>1?100:0}%"></span>`,unit=v=>v.recipe?customPrice(v):products[v.i][1+v.s]+(v.c?5:0),total=()=>cart.reduce((n,v)=>n+unit(v)*v.q,0),btn=(t,f,c='btn')=>`<button class="${c}" onclick="${f}">${t}</button>`,pop=h=>{d.classList?.remove?.('cakeStage');document.body?.classList.remove('studioOpen');d.innerHTML=btn(ico('close'),'d.close()','circle close')+h;if(!d.open)d.showModal();d.scrollTop=0}
 d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}
 const categories=['人气推荐','水果蛋糕','经典可可','整糕预约','我的收藏'],names=['Strawberry','Mango','Dark Chocolate','Blueberry'],flavors=['鲜草莓 · 香草奶油','金芒果 · 鲜奶油','黑巧克力 · 可可戚风胚','蓝莓果酱 · 鲜果'],favorites=get('eleFav')
 let query=''
@@ -15,7 +15,7 @@ $('header').innerHTML=btn(ele+'ElE','resetMenu()','brand')+'<div class="mid">'+b
 function resetMenu(){filter=0;query='';go(0)}
 function searchMenu(){pop('<div class="pad"><h2>搜索蛋糕</h2><input id="search" type="search" placeholder="试试草莓、芒果、可可…" oninput="results(this.value)"><div id="hits"></div></div>');results('');$('#search').focus()}
 function results(q){$('#hits').innerHTML=products.map((v,i)=>[v[0],names[i],flavors[i]].join('').toLowerCase().includes(q.trim().toLowerCase())?btn(photo(i)+v[0]+ico('right'),'openItem('+i+',0)','line full'):'').join('')||'<p>没有找到这个口味</p>'}
-function go(p){stopClock();purchaseMode=0;d.close();page=p;head();scrollTo(0,0);if(p===3)return checkout();if(p===2)return historyPage();if(p===4)return receipt()
+function go(p){document.body?.classList.toggle('viewOrder',p===3||p===4);stopClock();purchaseMode=0;d.close();page=p;head();scrollTo(0,0);if(p===3)return checkout();if(p===2)return historyPage();if(p===4)return receipt()
 main.innerHTML=`<section class="row location">${btn(ico('pin')+storeName+ico('right'),'shop()','store')}<div class="locActions"><a href="./ElE-Phone.mp4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>看演示</a><button onclick="shareWorkshop(this)"><svg viewBox="0 0 24 24"><path d="M12 14V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2"/></svg>分享</button></div></section>
 <button class="banner" onclick="diy()">${drawCake(demoRecipe(2))}<span class="kicker">CHIFFON STUDIO · 模拟点单</span><strong>DIY 蛋糕工坊</strong><span class="link">开始搭配 ${ico('arrow')}</span></button>
 <div class="browse"><aside></aside><section class="items"></section></div><div class="dock"></div>`;catalog()}
@@ -430,9 +430,55 @@ function downloadCard(a){
 
 
 
+// A single measured width controls the menu, builder and order flow. The SVG
+// uses this width to reflow its panels instead of shrinking to fit a height.
+function boardFrame(st){
+ const size=document.querySelector('#screenMeasure>div')
+ if(!size?.clientWidth)return {wide:false,W:390,H:780,top:0}
+ const wide=matchMedia('(min-width:640px), (min-width:540px) and (orientation:landscape)').matches
+ const W=wide?800:390, available=Math.floor(size.clientHeight*W/size.clientWidth)
+ const minimum=wide?470:st<6?630:st===7?710:780
+ const H=Math.max(minimum,available)
+ return {wide,W,H,top:wide?66+Math.min(80,(H-470)*.42):0}
+}
+function remountBoard(){
+ const slot=d.open&&d.querySelector('.gameWrap')
+ if(slot){
+  // Preserve the recipe, overlay, active field and scroll position.
+  const old=slot.querySelector('.gameUI')
+  if(old){
+   dragState=null
+   old.outerHTML=gameView(a,stage,'',viewOnly)
+   bindBoard(slot.querySelector('.gameUI'))
+  }
+ }
+ if(page===3&&cart[pick]&&purchaseMode>=6)
+   placePage(gameView(asCake(cart[pick]),purchaseMode,'',detailsForCheckout()))
+ else if(page===4&&current)receipt()
+}
+if(typeof window!=='undefined'){
+ let frame,previous=''
+ const rescale=()=>{
+  const size=document.querySelector('#screenMeasure>div')
+  if(!size)return
+  const key=size.clientWidth+'x'+size.clientHeight
+  if(previous===key)return
+  previous=key
+  cancelAnimationFrame(frame)
+  frame=requestAnimationFrame(remountBoard)
+ }
+ const measure=document.querySelector('#screenMeasure>div')
+ if(measure&&typeof ResizeObserver!=='undefined')new ResizeObserver(rescale).observe(measure)
+ window.addEventListener('resize',rescale,{passive:true})
+ d.addEventListener('close',()=>{
+  if(!d.open){document.body.classList.remove('studioOpen');d.classList.remove('cakeStage')}
+ })
+}
+
 const stepTitles=['选一款戚风蛋糕胚','挤上奶油','淋上风味酱','调一调甜度','铺上新鲜水果','撒上最后的装饰','确认订单','模拟支付','制作进度']
 const gameParts=['蛋糕胚','奶油','酱料','糖浆','水果','装饰']
 function gameView(v,st,action='',isHistory=false,manualArt=''){
+ const {wide,W,H,top}=boardFrame(st)
  const r=v.recipe,k=keysDIY[st],t=taste(r),done=st===6
  const ink='#192e4b',blue='#2154bb',dim='#677585',muted='#87909a',paper='#fff9ef',lt='#eaf1ff',white='#ffffff'
  const tx=(x,y,f,s,c=ink,w=550,anchor='middle',attr='')=>`<text x="${x}" y="${y}" font-size="${f}" fill="${c}" font-weight="${w}" text-anchor="${anchor}" ${attr}>${esc(s)}</text>`
@@ -445,14 +491,14 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
  const star=(x,y,s=1,c='#e8a034')=>group(x,y,`<path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10" fill="${c}"/>`,s)
  const logo=group(148,11,ele.replace(/^<svg[^>]*>/,`<g stroke="${blue}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" fill="none" color="${blue}" transform="scale(.59)">`).replace('</svg>','</g>')+tx(44,27,30,'ElE',blue,700,'start','font-family="Georgia,serif" letter-spacing="-.7"'))
  const dice=group(314,27,`<g transform="rotate(15)">${box(-9,-9,18,18,4,'none',ink,1.7)}${[[0,0],[-4,-4],[4,4],[-4,4],[4,-4]].map(p=>dot(...p,1.25,ink)).join('')}</g>`)
- const header=hit('返回',st&&!isHistory?`jumpTo(${st-1})`:'d.close()',4,4,44,44,stroke('M30 19l-8 8 8 8',ink,2.2))+logo+
- (isHistory?'':hit('随机搭配与店长配方','designIdeas()',291,4,45,44,dice))+hit('关闭工坊','d.close()',341,4,44,44,stroke('M355 20l14 14m0-14-14 14'))
+ const header=hit('返回',st&&!isHistory?`jumpTo(${st-1})`:'d.close()',4,4,44,44,stroke('M30 19l-8 8 8 8',ink,2.2))+group((W-390)/2,0,logo)+group(W-390,0,
+ (isHistory?'':hit('随机搭配与店长配方','designIdeas()',291,4,45,44,dice))+hit('关闭工坊','d.close()',341,4,44,44,stroke('M355 20l14 14m0-14-14 14')))
  const tabs=gameParts.map((name,j)=>{
   const x=40+62*j,now=st===j,past=st>j
   return (j===5?'':stroke(`M${x+14} 76h34`,past?blue:'#dedad1',2))+
     hit(name,`jumpTo(${j})`,x-27,54,54,60,(now?dot(x,76,17,'#dbe7ff'):'')+dot(x,76,12,now||past?blue:white,past||now?blue:'#dad9d3',1.3)+(past?tick(x,76):tx(x,80.5,13,j+1,now?white:dim,650))+tx(x,109,13,name,now||past?blue:dim,now?700:500))
  }).join('')
- const heading=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="390" height="780" viewBox="0 0 390 780" class="gameUI" fill="none" stroke="none" stroke-width="1" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" aria-label="ElE ${stepTitles[st]}">
+ const heading=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin meet" class="gameUI" fill="none" stroke="none" stroke-width="1" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" aria-label="ElE ${stepTitles[st]}">
  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#fffcf6"/><stop offset="1" stop-color="#f9eddc"/></linearGradient>
  <pattern id="cloth" width="33" height="24" patternUnits="userSpaceOnUse"><path d="M8 0V24M0 6H33" stroke="#d9b883" stroke-width="13" opacity=".12"/></pattern></defs>`
 
@@ -461,9 +507,9 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
   const cost=info.amount??unit(v)*v.q,when=info.when||'明天 15:30',code=info.code||'0816',who=info.who||'小象',tail=info.tail||'0000'
   const orderNumber=info.orderNumber||'0826',amt=info.count||1,idx=info.idx||0
   const first=st===6,paid=st>=8
-  const topNav=hit('返回',first?'backToCake()':paid?'go(2)':'go(3)',4,4,46,46,stroke('M30 19l-8 8 8 8',ink,2.2))+logo+
-   hit('返回菜单','resetMenu()',298,4,86,46,tx(341,32,14,'回菜单',blue,550))
-  const pageTop=heading+box(0,0,390,780,0,'#f3f6fc')+topNav
+  const topNav=hit('返回',first?'backToCake()':paid?'go(2)':'go(3)',4,4,46,46,stroke('M30 19l-8 8 8 8',ink,2.2))+group((W-390)/2,0,logo)+
+   group(W-390,0,hit('返回菜单','resetMenu()',298,4,86,46,tx(341,32,14,'回菜单',blue,550)))
+  const pageTop=heading+box(0,0,W,H,0,'#f3f6fc')+topNav+(wide?stroke('M0 55H800','#dee6f1',1):'')
   const caret=(x,y)=>group(x,y,stroke('M-3-5l5 5-5 5',dim,1.6))
   const cta=(label,fn,y=706)=>hit(label,fn,18,y,354,51,box(18,y,354,51,25.5,blue)+tx(195,y+32,17,label,white,650))
   const mini=(x,y,w,str,fn)=>hit(str,fn,x,y-5,w,42,box(x,y,w,32,16,lt)+tx(x+w/2,y+21,13,str,blue,600))
@@ -480,18 +526,26 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
     hit('价格明细','showBreakdown()',25,293,337,46,tx(35,321,14,`共 ${amt} 件 · 价格明细`,blue,550,'start')+tx(330,323,19,'¥'+cost,ink,700,'end')+caret(347,316))
    const choose=box(18,358,354,206,20,white)+row(390,'取餐时间',when,'pickupForm()')+separator(409)+row(441,'取餐人',cut(who,7)+' · 尾号 '+tail,'pickupForm()')+separator(460)+
     row(492,'蛋糕取名与祝福',cut(info.custom||'选填',12),'orderName()')+separator(511)+row(543,'订单备注',cut(info.note||'选填',14),'pickupForm()')
-   const footInfo=tx(22,592,13,'云朵路 18 号一层 · 示例门店',dim,500,'start')+tx(22,616,13,'含乳、蛋、小麦，部分配料含坚果。',dim,500,'start')+
-    tx(22,640,13,'使用体验资料，不会实际扣款。',dim,500,'start')+box(0,666,390,114,0,white)+tx(23,695,15,'合计',ink,600,'start')+tx(365,696,23,'¥'+cost,ink,700,'end')+cta('提交订单','submitOrder()',711)
-   return pageTop+mainTitle+menuBox+choose+footInfo+'</svg>'
+   const notices=tx(22,592,13,'云朵路 18 号一层 · 示例门店',dim,500,'start')+tx(22,616,13,'含乳、蛋、小麦，部分配料含坚果。',dim,500,'start')+
+    tx(22,640,13,'使用体验资料，不会实际扣款。',dim,500,'start')
+   const bill=box(wide?18:0,666,wide?354:390,114,wide?18:0,white)+tx(wide?35:23,695,15,'合计',ink,600,'start')+tx(wide?355:365,696,23,'¥'+cost,ink,700,'end')+cta('提交订单','submitOrder()',711)
+   if(wide)return pageTop+group(0,top-62,mainTitle+menuBox)+group(0,top-270,notices)+
+    group(410,top-305,choose)+group(410,top-392,bill)+'</svg>'
+   const space=H-780
+   return pageTop+group(0,space*.15,mainTitle+menuBox)+group(0,space*.38,choose)+group(0,space*.55,notices)+group(0,space,bill)+'</svg>'
   }
   if(!paid){
-   return pageTop+box(18,111,354,493,26,white)+dot(195,176,31,lt)+group(195,176,stroke('M-14-7h28v18h-28zM-14-1h28M-8 5h7',blue,2))+
-    tx(195,248,21,'微信支付 · 模拟',ink,650)+tx(195,315,45,'¥'+cost,ink,700)+separator(348)+
+   const amountPanel=dot(195,176,31,lt)+group(195,176,stroke('M-14-7h28v18h-28zM-14-1h28M-8 5h7',blue,2))+
+    tx(195,248,21,'微信支付 · 模拟',ink,650)+tx(195,315,45,'¥'+cost,ink,700)
+   const paymentInfo=
     tx(36,390,15,'收款门店',dim,500,'start')+tx(354,390,15,'ElE 体验店',ink,600,'end')+
     tx(36,432,15,'到店自取',dim,500,'start')+tx(354,432,15,when,ink,600,'end')+
     tx(36,474,15,'取餐人',dim,500,'start')+tx(354,474,15,cut(who,7)+' · 尾号 '+tail,ink,600,'end')+
-    separator(502)+tx(195,539,14,'支付后即可保存作品卡，查看制作进度。',blue,550)+tx(195,568,13,'仅供体验，不产生真实订单或扣款。',dim,500)+
-    cta('确认模拟支付','pay()',639)+hit('返回修改','go(3)',100,698,190,55,tx(195,731,15,'返回修改',blue,550))+'</svg>'
+    separator(502)+tx(195,539,14,'支付后即可保存作品卡，查看制作进度。',blue,550)+tx(195,568,13,'仅供体验，不产生真实订单或扣款。',dim,500)
+   const payActions=cta('确认模拟支付','pay()',639)+hit('返回修改','go(3)',100,698,190,55,tx(195,731,15,'返回修改',blue,550))
+   if(wide)return pageTop+box(18,top+18,354,355,22,white)+group(0,top-39,amountPanel)+
+    box(428,top+18,354,230,22,white)+group(410,top-342,paymentInfo)+group(410,top-370,payActions)+'</svg>'
+   return pageTop+group(0,(H-780)*.46,box(18,111,354,493,26,white)+amountPanel+separator(348)+paymentInfo)+group(0,H-780,payActions)+'</svg>'
   }
   const progress=info.progress??0
   const card=cardSVG(v).replace(/^<svg[^>]+>/,'<g stroke="none">').replace('</svg>','</g>')
@@ -503,7 +557,8 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
     box(18,536,354,166,22,white)+`<g id="kitchen">${trackArt(progress,code,info.phase||0)}</g>`+
     hit('订单明细','orderDetails()',18,704,354,46,tx(24,730,13,'订单 '+orderNumber+'  ·  '+when+' 自取',ink,500,'start')+tx(345,730,13,'订单详情',blue,600,'end')+caret(361,725))+
     tx(195,762,12,'模拟订单 · 24 秒演示制作流程',dim,500)
-  return pageTop+printed+bottom+'</svg>'
+  if(wide)return pageTop+group(24,top-53,printed,.88)+group(410,top-430,bottom)+'</svg>'
+  return pageTop+group(0,(H-780)*.32,printed+bottom)+'</svg>'
  }
  const can=st!==1||r.cream
  const checkoutText=st===5?'去点单':'下一步'
@@ -511,24 +566,31 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
  const foot=box(0,697,390,83,0,white)+stroke('M20 697H370','#ebe9e4',1)+primary
 
  const art=(manualArt||drawCake(v,action)).replace(/^<svg[^>]*>/,'<g stroke="none" stroke-linecap="round" stroke-linejoin="round">').replace('</svg>','</g>')
- const desk=box(0,0,390,390,0,'url(#sky)')+box(0,275,390,105,0,'url(#cloth)')+stroke('M0 275H390','#ecdbbd',.8)
+ const shrink=wide?0:Math.max(0,Math.min(1,(780-H)/150))
+ const deskH=wide?390:H-390+44*shrink
+ const tableY=deskH-115+shrink*20
+ const desk=box(0,0,390,deskH,wide?22:0,'url(#sky)')+box(0,tableY,390,deskH-tableY-10,0,'url(#cloth)')+stroke('M0 '+tableY+'H390','#ecdbbd',.8)
  const sizeButton=hit('更换尺寸','changeCakeSize()',10,121,85,44,box(18,128,67,30,15,'#fffdf9','#efe2d0')+tx(44,148,13,sizes[v.s],ink,600)+stroke('M64 141l4 4 4-4',ink,1.5))
  const undo=hit('撤回上一次选料','undoCake()',322,120,55,46,dot(353,143,16,white,'#eee0cd')+stroke('M345 141h10q6 0 6 5t-6 5h-3m-2-15-5 5 5 5',ink,1.65))
- const hero=star(69,215,.84)+star(81,199,.41)+star(323,238,.55)+star(331,217,1)+
- `<defs><clipPath id="spill"><rect x="0" y="113" width="390" height="235"/></clipPath></defs><g class="onPlate" clip-path="url(#spill)">${group(29.4,120,art,.92)}</g>`+sizeButton+undo+`<ellipse id="catchZone" cx="195" cy="248" rx="153" ry="90" fill="none" stroke-dasharray="5 6" stroke-width="2.5"/>`
+ const plate=star(69,215,.84)+star(81,199,.41)+star(323,238,.55)+star(331,217,1)+
+ `<defs><clipPath id="spill"><rect x="0" y="113" width="390" height="235"/></clipPath></defs><g class="onPlate" clip-path="url(#spill)">${group(29.4,120,art,.92)}</g><ellipse id="catchZone" cx="195" cy="248" rx="153" ry="90" fill="none" stroke-dasharray="5 6" stroke-width="2.5"/>`
+ const zoom=Math.min(1.12,(deskH-155)/235)
+ const cy=(deskH+71)/2
+ const hero='<g class="plateSpace" transform="translate(195 '+cy+') scale('+zoom+') translate(-195 -230.5)">'+plate+'</g>'+sizeButton+undo
  const meter=hit('预计甜感和说明','senseNote()',30,339,330,46,box(48,344,294,36,18,'#ffffff','#ede3d6')+tx(93,367,13,'预计甜感',dim,500)+group(139,351,cubeStrip(t.lit),.75)+tx(287,367,13,t.label+' '+t.lit+'/5',blue,650))
  const options=optionsByType[k],cols=options.length<=6&&st!==3?3:options.length<=8?4:5
  const gap=cols===5?6:8,w=(354-(cols-1)*gap)/cols
  const bodyTitle=tx(19,428,21,stepTitles[st],ink,700,'start')+tx(370,426,13,st>3?`已选 ${r[k].length} / ${st===4?2:3}`:st===3?'按标准用量':'单选',dim,500,'end')
  const helper=tx(20,451,13,st===3?'糖浆用量单独调，方糖显示整颗蛋糕的甜感。':st>3?'点选或拖到蛋糕上，再点一次可移除。':'点选或拖到蛋糕上，试试不同的味道。',dim,450,'start')
  const cells=options.map(([id,label,cost,score,color,hint],i)=>{
-  let x=18+(i%cols)*(w+gap),y=465+Math.floor(i/cols)*112,sel=valuesOf(r,k).includes(id)
-  const iconScale=cols===5?.79:cols===4?.88:.97
-  let pic=group(x+w/2-36*iconScale,y+28-29*iconScale,foodIcon(k,id),iconScale)
-  const cell=box(x,y,w,103,15,sel?'#eef5ff':'#fbfaf7',sel?blue:'#eeece7',sel?1.9:1)+pic+
-    tx(x+w/2,y+71,Math.min(14,Math.floor((w-5)/label.length)),label,sel?blue:ink,600)+tx(x+w/2,y+90,cols===5?11:12,hint,sel?blue:dim,500)+
+  const h=103-20*shrink
+  let x=18+(i%cols)*(w+gap),y=465-4*shrink+Math.floor(i/cols)*(h+9),sel=valuesOf(r,k).includes(id)
+  const iconScale=(cols===5?.79:cols===4?.88:.97)*(1-.23*shrink)
+  let pic=group(x+w/2-36*iconScale,y+28-7*shrink-29*iconScale,foodIcon(k,id),iconScale)
+  const cell=box(x,y,w,h,15,sel?'#eef5ff':'#fbfaf7',sel?blue:'#eeece7',sel?1.9:1)+pic+
+    tx(x+w/2,y+h-32,Math.min(14,Math.floor((w-5)/label.length)),label,sel?blue:ink,600)+tx(x+w/2,y+h-13,cols===5?11:12,hint,sel?blue:dim,500)+
     (sel?dot(x+w-10,y+10,9,blue)+tick(x+w-10,y+10,.75):'')
-  return hit(label,`selectFood('${k}','${id}')`,x,y,w,103,cell,`aria-pressed="${sel}" data-ingredient="${id}"`)
+  return hit(label,`selectFood('${k}','${id}')`,x,y,w,h,cell,`aria-pressed="${sel}" data-ingredient="${id}"`)
  }).join('')
  let extra=''
  if(st===3){
@@ -539,8 +601,13 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
    return hit(levelText(n),`tapDose(${n})`,x-38,603,76,76,dot(x,626,n===r.level?11:6,n<=r.level?blue:'#dfe5ee')+(n===r.level?dot(x,626,5,white):'')+tx(x,663,15,levelText(n),n===r.level?blue:dim,n===r.level?700:500))
   }).join('')+'</g>'
  }
- if(st===1)extra=hit('看看推荐搭配','designIdeas()',18+2*(w+gap),577,w,103,box(18+2*(w+gap),577,w,103,15,'#f7f5ef')+group(313,613,star(-8,2,1.25,blue)+star(7,-8,.68,blue)+star(9,9,.45,blue))+tx(313,651,14,'推荐搭配',blue,600))
- return heading+desk+header+tabs+hero+meter+box(0,390,390,390,27,white)+bodyTitle+helper+cells+extra+foot+'</svg>'
+ if(st===1)extra=group(0,-34*shrink,hit('看看推荐搭配','designIdeas()',18+2*(w+gap),577,w,103,box(18+2*(w+gap),577,w,103,15,'#f7f5ef')+group(313,613,star(-8,2,1.25,blue)+star(7,-8,.68,blue)+star(9,9,.45,blue))+tx(313,651,14,'推荐搭配',blue,600)))
+ const scene=desk+tabs+hero+group(0,deskH-390,meter)
+ const choicesPanel=box(0,390,390,390-44*shrink,wide?20:0,white)+bodyTitle+helper+cells+(st===1?extra:'')
+ const actions='<g class="actionSpace">'+(st===3?extra:'')+foot+'</g>'
+ if(wide)return heading+header+stroke('M0 55H800','#e6eaf0',1)+
+   group(0,top,scene)+group(410,top-390,choicesPanel+actions)+box(410,top,389,390,21,'none','#e6eaf0')+'</svg>'
+ return heading+desk+header+tabs+hero+group(0,deskH-390,meter)+group(0,deskH-390,choicesPanel)+group(0,H-780,actions)+'</svg>'
 }
 
 
@@ -644,9 +711,10 @@ function bindBoard(board){
   dragState={x:e.clientX,y:e.clientY,id:seed.dataset.ingredient,pointer:e.pointerId,seed}
   seed.setPointerCapture(e.pointerId)
  })
- const coords=e=>{
+ const plate=board.querySelector('.plateSpace'), controls=board.querySelector('.actionSpace')
+ const coords=(e,space=board)=>{
   const point=board.createSVGPoint();point.x=e.clientX;point.y=e.clientY
-  return point.matrixTransform(board.getScreenCTM().inverse())
+  return point.matrixTransform(space.getScreenCTM().inverse())
  }
  const onCake=({x,y})=>y>125&&y<345&&x>=32&&x<=358
  board.addEventListener('pointermove',e=>{
@@ -656,9 +724,9 @@ function bindBoard(board){
   if(z.seed.id==='syrupSlide'){
    if(!z.node){
     z.node=document.createElementNS('http://www.w3.org/2000/svg','g')
-    z.node.setAttribute('pointer-events','none');board.appendChild(z.node)
+    z.node.setAttribute('pointer-events','none');controls.appendChild(z.node)
    }
-   const px=Math.max(57,Math.min(333,coords(e).x)),n=Math.round((px-57)/92)
+   const px=Math.max(57,Math.min(333,coords(e,controls).x)),n=Math.round((px-57)/92)
    z.dose=[0,30,60,100][n]
    z.node.innerHTML='<rect x="47" y="602" width="296" height="77" fill="white"/><path stroke="#dfe5ee" stroke-width="5" d="M57 626H333"/><path stroke="#2154bb" stroke-width="5" d="M57 626H'+px+'"/><circle cx="'+px+'" cy="626" r="11" fill="#2154bb"/><circle cx="'+px+'" cy="626" r="5" fill="white"/><text x="'+px+'" y="663" fill="#2154bb" font-size="15" font-weight="700" text-anchor="middle">'+levelText(z.dose)+'</text>'
    return
@@ -680,7 +748,7 @@ function bindBoard(board){
   if(!z.node){
    if(z.seed.id==='syrupSlide'&&e.type==='pointerup'){
      mutedClick=Date.now()+140
-     setDose([0,30,60,100][Math.min(3,Math.max(0,Math.round((coords(e).x-57)/92)))])
+     setDose([0,30,60,100][Math.min(3,Math.max(0,Math.round((coords(e,controls).x-57)/92)))])
    }
    return
   }
@@ -688,7 +756,7 @@ function bindBoard(board){
   z.node.remove();board.querySelector('#catchZone').setAttribute('stroke','none')
   if(e.type!=='pointerup')return
   if(z.seed.id==='syrupSlide'){setDose(z.dose);return}
-  if(onCake(coords(e))){
+  if(onCake(coords(e,plate))){
    const key=keysDIY[stage]
    if((stage===4||stage===5)&&a.recipe[key].includes(z.id))studio(key+':'+z.id)
    else chooseIngredient(key,z.id)
@@ -700,10 +768,12 @@ function bindBoard(board){
 }
 function studio(action=''){
  dragState=null
+ const starting=!d.open||!d.querySelector?.('.gameWrap')
+ d.classList?.add('cakeStage');document.body?.classList.add('studioOpen')
  const screen=gameView(a,stage,typeof action==='string'?action:'',viewOnly)
  d.innerHTML=`<section class="gameWrap">${screen}<div id="infoMsg" aria-live="polite"></div><div id="boardTools" hidden></div></section>`
  if(!d.open)d.showModal()
- d.scrollTop=0
+ if(starting)d.scrollTop=0
  const board=d.querySelector?.('.gameUI')
  if(board)bindBoard(board)
  d.oncancel=e=>{let pane=$('#boardTools');if(pane&&!pane.hidden){e.preventDefault();hideTray()}}
@@ -839,7 +909,7 @@ function showBreakdown(){
 function submitOrder(){
  if(page!==3||!cart.length)return
  if(!slots()[draft.day]?.includes(draft.time)){checkout();pickupForm();$('#err').textContent='原时间已过，请重新选择。';return}
- purchaseMode=7;placePage(gameView(asCake(cart[pick]),7,'',detailsForCheckout()))
+ purchaseMode=7;scrollTo(0,0);placePage(gameView(asCake(cart[pick]),7,'',detailsForCheckout()))
 }
 function pay(){
  if(page!==3||purchaseMode!==7||!cart.length)return

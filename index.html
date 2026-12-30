@@ -26,7 +26,7 @@ dialog:has(.workshop),dialog:has(.complete){width:min(100%,490px);max-height:94d
 @media(max-width:650px){dialog:has(.workshop),dialog:has(.complete){width:100%;height:95dvh;max-height:95dvh}dialog[open]:has(.workshop),dialog[open]:has(.complete){display:flex;flex-direction:column}.workshop,.complete{flex:1}.recipeBar{flex-shrink:0}.diyLine .art{width:70px;height:62px}}
 @media(max-width:388px){.flav{padding:9px 7px;gap:7px}.flav strong{font-size:13px}.flav small{font-size:10px}.flav svg{width:12px;height:12px;right:5px;top:6px}.swatch{scale:.85}.seg button{font-size:12px}.stepsNew button{font-size:12px}.selections{padding:13px 12px}.recipeBar .btn{font-size:13px;padding:0 9px}.recipeBar .price{font-size:17px}.diyLine .art{width:51px}.studioNav strong{font-size:16px}.studioNav{padding-left:14px}.miniTaste .sugar{width:68px}}
 @media(max-width:340px){.flav svg{top:3px;right:4px}.flav{gap:4px;padding:9px 4px}.flavGrid{gap:6px}.seg button{font-size:11px}.meter{padding:6px 10px}.meter .sugar{width:90px}.stepsNew{padding:0 3px}.recipeBar .btn svg{display:none}}
-dialog:has(.gameWrap){width:min(100vw,48dvh,475px);height:auto;max-height:100dvh;background:#fffcf6;max-width:100vw;border-radius:24px;scrollbar-width:none;overscroll-behavior:none}
+
 .gameWrap{position:relative;width:100%;display:grid;place-items:center}
 .gameUI{display:block;width:100%;height:auto;stroke:none;fill:none;stroke-width:1;vertical-align:top;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overflow:hidden}
 .gameUI .tap{cursor:pointer;outline:none}
@@ -46,15 +46,50 @@ dialog:has(.gameWrap){width:min(100vw,48dvh,475px);height:auto;max-height:100dvh
 .idea{padding:6px 3px;background:#fcf8f3;border-radius:16px;text-align:center}
 .idea .art{width:100%;height:85px;animation:none}.idea strong{display:block;font-size:14px;margin:3px auto}.idea .sugar{width:84px;height:19px}
 .tray img{display:block;width:min(100%,35dvh);margin:0 auto}
-@media(max-width:650px){dialog:has(.gameWrap){width:100%;height:100dvh;margin:0 auto;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.gameWrap{min-height:100%}.gameUI{width:100%;max-height:calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));min-height:min(175vw,610px)}.tray{position:sticky;bottom:0}}
-@media(orientation:landscape) and (max-height:550px){dialog:has(.gameWrap){width:min(100vw,390px);overflow:auto}.gameUI{max-height:none;min-height:0}}
-body:has(.orderPhone){background:#e9edf5;padding:0;min-height:100dvh;display:grid;place-items:center}body:has(.orderPhone) header{display:none}main:has(.orderPhone){width:100%;margin:0}.orderPhone{width:min(100%,50dvh,480px);margin:auto;overflow:hidden;background:#f3f6fc;border-radius:22px}
 .saved img{display:block;width:min(100%,43dvh);margin:16px auto;border-radius:20px}.fee{border-bottom:1px solid var(--line);padding:18px 0;margin-bottom:12px}.fee p{font-size:14px;color:#596479;margin:6px 0 12px}
-@media(max-width:650px){body:has(.orderPhone){background:#f3f6fc}.orderPhone{width:100%;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}}
-@media(orientation:landscape) and (max-height:550px){.orderPhone{width:min(100%,390px)}}
 .banner{background:radial-gradient(ellipse at 73% 65%,#fffdf6,#f8e7ce 83%);isolation:isolate;overflow:hidden;position:relative}.banner:before{content:'';position:absolute;inset:72% 0 0 39%;background:repeating-linear-gradient(90deg,#dab98220 0 16px,transparent 16px 35px),repeating-linear-gradient(#dab98220 0 13px,transparent 13px 26px);mask-image:linear-gradient(90deg,transparent,black 38%);z-index:-2}.banner .art{position:absolute;width:49%;height:100%;right:2%;bottom:3%;z-index:-1;animation:none}.banner .kicker,.banner strong,.banner .link{z-index:1}
 @media(max-width:440px){.banner .art{width:54%;right:-1%;bottom:2%}.banner strong{font-size:clamp(16px,4.8vw,21px)}}
 
 .row.location{flex-wrap:nowrap}.locActions{display:flex;align-items:center;gap:13px;white-space:nowrap}.locActions a,.locActions button{display:inline-flex;gap:4px;align-items:center;justify-content:center;text-decoration:none;min-height:42px;font-size:13px;color:var(--blue);font-weight:550}.locActions svg{width:16px;height:16px}
 @media(max-width:370px){.locActions{gap:9px}.locActions a,.locActions button{font-size:12px}.locActions svg{display:none}}
-</style><header></header><main></main><dialog></dialog><script src="app.js"></script></html>
+/* Use the same usable width from menu to pickup. Only the vertical space
+   reserved for the cake responds to a changing mobile toolbar. */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100% }
+button { transition-property:background-color,color,box-shadow,opacity }
+.banner:active, .make:active { transform:none }
+.banner { min-height:0 }
+input,select,textarea { font-size:max(16px,1em) }
+dialog.cakeStage, body.viewOrder main, #screenMeasure {
+  box-sizing:border-box; width:100%; max-width:none; margin:0; border:0;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+dialog.cakeStage, #screenMeasure {
+  position:fixed; inset:0; height:100vh; height:100dvh; max-height:none;
+}
+dialog.cakeStage {
+  background:#fff; border-radius:0; overscroll-behavior:contain;
+  overflow-x:hidden; overflow-y:auto; scrollbar-width:none; outline:0
+}
+dialog.cakeStage::backdrop {background:#fff; backdrop-filter:none}
+#screenMeasure {visibility:hidden; pointer-events:none; overflow:hidden}
+#screenMeasure>div, .gameWrap, .orderPhone {
+  position:relative; width:100%; height:100%; max-width:none; margin:0 auto;
+  min-width:0; border-radius:0; display:block
+}
+body.viewOrder {padding:0;background:#f3f6fc;display:block;min-height:100vh;min-height:100dvh}
+body.viewOrder header {display:none}
+body.viewOrder .orderPhone {height:auto;overflow:visible}
+body.studioOpen {overflow:hidden}
+.gameUI {min-width:0; min-height:0; max-height:none; height:auto; width:100%; display:block}
+.gameWrap #infoMsg {left:50%; transform:translateX(-50%); width:max-content}
+.gameWrap #boardTools:not([hidden]) {position:fixed; inset:0; justify-content:center}
+.gameWrap .tray {max-width:500px;border-radius:22px 22px 0 0;overflow-y:auto}
+@media (min-width:640px), (min-width:540px) and (orientation:landscape) {
+  #screenMeasure>div, .gameWrap, .orderPhone {width:92%;max-width:1080px}
+  .gameWrap #boardTools:not([hidden]) {align-items:center}
+  .gameWrap .tray {border-radius:22px}
+}
+@media (min-width:800px) and (pointer:fine) {
+  html {scrollbar-gutter:stable}
+}
+</style><div id="screenMeasure" aria-hidden="true"><div></div></div><header></header><main></main><dialog></dialog><script src="app.js?v=layout-2"></script></html>
