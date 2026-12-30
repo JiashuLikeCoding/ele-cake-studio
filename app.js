@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),main=$('main'),d=$('dialog'),ico=(n)=>'<svg
 search:'M18 10a8 8 0 11-16 0 8 8 0 0116 0m-2 6 6 6',minus:'M5 12h14',heart:'M12 21 3.8 13C-2 6 6 0 12 6c6-6 14 0 8.2 7Z',star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',fruit:'M12 8C-1 2 4 19 9 21q3-2 6 0C20 19 25 2 12 8Zm0-2q1-5 6-4-1 4-6 4Z',choc:'M2 16 15 3l7 7-13 13zM6 12l7 7m-3-11 7 7M6 19 19 6',whole:'M3 21V11h18v10ZM8 11V7m8 4V7m-4 4V5M3 15q3 4 6 0 3 4 6 0 3 4 6 0',bag:'M4 7h16l1 14H3L4 7M8 10V6a4 4 0 018 0v4',pin:'M12 22S4 14 4 10a8 8 0 1116 0c0 4-8 12-8 12M15 10a3 3 0 11-6 0 3 3 0 016 0',home:'M3 10l9-8 9 8v11h-7v-7h-4v7H3Z',cake:'M3 10l9-6q8 1 9 6v10H3zM3 10h18M3 15h18',order:'M5 3h14v19l-4-2-3 2-3-2-4 2zM9 9h6M9 14h5',plus:'M5 12h14M12 5v14',arrow:'M3 12h18m-7-7 7 7-7 7',right:'M9 6l6 6-6 6',close:'M6 6l12 12M6 18L18 6',check:'M3 12l6 6L21 5'
 })[n]+'"/></svg>',ele='<svg viewBox="0 0 66 54" class="ele"><path d="M6 34Q4 12 24 12C35-2 56 6 56 22v7q0 6 6 0 3 12-10 11l-5-2v7q0 4-4 4h-7q-4 0-4-9h-9q0 9-4 9h-8q-5 0-5-15ZM6 26Q1 29 2 35M36 14C21 3 15 27 29 32q9 3 10-8"/><circle cx="47" cy="21" r="2" fill="currentColor" stroke="none"/></svg>'
 const products=[['草莓雪绒戚风',38,168,258,'鲜草莓切片，配上轻盈的香草奶油和松软的戚风胚。'],['金芒鲜奶戚风',36,158,248,'香甜芒果果肉与鲜奶油层层相叠。'],['黑巧可可戚风',39,178,268,'可可戚风胚夹入黑巧奶油，点缀微苦巧克力卷。'],['蓝莓云朵戚风',38,168,258,'蓝莓果酱融入奶油，搭配整颗新鲜蓝莓。']],sizes=['单片','6 寸','8 寸'],storeName='ElE 体验店',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),get=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return []}}
-let cart=get('eleChiffonBag'),orders=get('eleChiffonHistory'),page=0,filter=0,a,edit=-1,draft={},current
+let cart=get('eleChiffonBag'),orders=[],page=0,filter=0,a,edit=-1,draft={},current
 function save(){try{localStorage.eleChiffonBag=JSON.stringify(cart)}catch{}}
 const photo=(i,s=0)=>`<span class="photo ${s?"whole":""}" style="--x:${i%2?100:0}%;--y:${i>1?100:0}%"></span>`,unit=v=>v.recipe?customPrice(v):products[v.i][1+v.s]+(v.c?5:0),total=()=>cart.reduce((n,v)=>n+unit(v)*v.q,0),btn=(t,f,c='btn')=>`<button class="${c}" onclick="${f}">${t}</button>`,pop=h=>{d.classList?.remove?.('cakeStage');document.body?.classList.remove('studioOpen');d.innerHTML=btn(ico('close'),'d.close()','circle close')+h;if(!d.open)d.showModal();d.scrollTop=0}
 d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}
@@ -16,6 +16,8 @@ function resetMenu(){filter=0;query='';go(0)}
 function searchMenu(){pop('<div class="pad"><h2>搜索蛋糕</h2><input id="search" type="search" placeholder="试试草莓、芒果、可可…" oninput="results(this.value)"><div id="hits"></div></div>');results('');$('#search').focus()}
 function results(q){$('#hits').innerHTML=products.map((v,i)=>[v[0],names[i],flavors[i]].join('').toLowerCase().includes(q.trim().toLowerCase())?btn(photo(i)+v[0]+ico('right'),'openItem('+i+',0)','line full'):'').join('')||'<p>没有找到这个口味</p>'}
 function go(p){
+ if(cloudPaying)return
+ if(p===2)refreshMine(true)
  document.body?.classList.toggle('isMenu',p<2)
  document.body?.classList.toggle('pastPage',p===2)
  if(p===2)historyIndex=0
@@ -36,7 +38,7 @@ $('.items').insertAdjacentHTML?.('beforeend','<div id="menuFlip"></div>');dock()
 function favorite(i){let k=favorites.indexOf(i);if(k<0)favorites.push(i);else favorites.splice(k,1);try{localStorage.eleFav=JSON.stringify(favorites)}catch{}catalog()}
 function quick(i,x){let k=cart.findIndex(v=>v.i===i&&!v.s);if(k<0&&x>0)cart.push({i,s:0,q:1,c:0,msg:''});else if(k>=0){cart[k].q=Math.min(99,cart[k].q+x);if(!cart[k].q)cart.splice(k,1)}save();catalog()}
 function dock(){let n=count();$('.dock').innerHTML=btn('<span class="basket">'+ico('bag')+(n?'<b>'+n+'</b>':'')+'</span>'+(n?'¥'+total():'购物袋是空的'),'bag()','summary')+(n?btn('去结算 '+ico('arrow'),'go(3)'):'<span class="hint">点击 ＋ 加购</span>')}
-function shop(){pop('<div class="pad"><h2>ElE 体验店</h2><p>到店自取 · 每日 10:00 – 20:00</p>示例地址 · 云朵路 18 号一层<br>到店后请向取餐台出示取餐码。<p>此为体验门店，不接受真实订单。</p>'+btn('知道了','d.close()','btn full')+'</div>')}
+function shop(){pop('<div class="pad"><h2>ElE 体验店</h2><p>到店自取 · 北京时间 10:00 – 20:00</p>示例地址 · 云朵路 18 号一层<br>到店后请向取餐台出示取餐码。<p>此为体验门店，不接受真实订单。</p>'+btn('知道了','d.close()','btn full')+'</div>')}
 const choices=(arr,k,fn)=>'<div class="opts">'+arr.map((t,j)=>btn(t,fn(j),k===j?'on':'')).join('')+'</div>'
 function openItem(i,s,k=-1){if(cart[k]?.recipe)return diy(k);edit=k;a=k<0?{i,s,q:1,c:0,msg:''}:{...cart[k]};detail()}
 function qty(q,f){return '<div class="mid quantity">'+btn('−',f+'-1)','')+q+btn('+',f+'1)','')+'</div>'}
@@ -46,7 +48,6 @@ function add(){if(edit>=0)cart.splice(edit,1);let same=!a.recipe&&cart.find(v=>[
 function change(i,x){cart[i].q=Math.min(99,cart[i].q+x);if(!cart[i].q)cart.splice(i,1);save();if(page===3)go(3);else if(page<2)catalog();bag()}
 function bag(){pop('<div class="pad"><h2>购物袋</h2>'+(cart.length?lines(cart,true):'<div class="center">'+ele+'<p>购物袋还是空的</p></div>')+'</div><div class="bar row">'+btn('继续选购','resetMenu()','soft')+(cart.length?btn('去结算　¥'+total(),'go(3)'):'')+'</div>')}
 
-function slots(){let now=new Date(),earliest=+now+(cart.some(v=>v.s)?240:30)*60000,out={};for(let j=0;j<8;j++){let t=new Date(now);t.setDate(now.getDate()+j);let day=(j<2?['今天 ','明天 '][j]:'')+(t.getMonth()+1)+'月'+t.getDate()+'日';for(let i=20;i<=40;i++){t.setHours(i>>1,i%2*30,0,0);if(+t>=earliest)(out[day]??=[]).push((i>>1)+':'+(i%2?'30':'00'))}}return out}
 const options=(arr,sel)=>arr.map(t=>'<option '+(t===sel?'selected':'')+'>'+t+'</option>').join('')
 function again(i){cart.push(...orders[i].items.map(v=>({...v})));save();if(page===3)go(3);else if(page<2)catalog();bag()}
 
@@ -509,7 +510,7 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
 
  if(st>=6){
   const info=typeof isHistory==='object'?isHistory:{}
-  const cost=info.amount??unit(v)*v.q,when=info.when||'明天 15:30',code=info.code||'0816',who=info.who||'小象',tail=info.tail||'0000'
+  const cost=info.amount??unit(v)*v.q,when=info.when||'明天 15:30',code=info.code||'',who=info.who||'小象',tail=info.tail||'0000'
   const orderNumber=info.orderNumber||'0826',amt=info.count||1,idx=info.idx||0
   const first=st===6,paid=st>=8
   const topNav=hit('返回',first?'backToCake()':paid?'go(2)':'go(3)',4,4,46,46,stroke('M30 19l-8 8 8 8',ink,2.2))+group((W-390)/2,0,logo)+
@@ -533,7 +534,7 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
    const choose=box(18,358,354,206,20,white)+row(390,'取餐时间',when,'pickupForm()')+separator(409)+row(441,'取餐人',cut(who,7)+' · 尾号 '+tail,'pickupForm()')+separator(460)+
     row(492,'蛋糕取名与祝福',cut(info.custom||'选填',12),'orderName()')+separator(511)+row(543,'订单备注',cut(info.note||'选填',14),'pickupForm()')
    const notices=tx(22,592,13,'云朵路 18 号一层 · 示例门店',dim,500,'start')+tx(22,616,13,'含乳、蛋、小麦，部分配料含坚果。',dim,500,'start')+
-    tx(22,640,13,'使用体验资料，不会实际扣款。',dim,500,'start')
+    tx(22,640,13,'仅供体验，订单将同步至门店，不扣款。',dim,500,'start')
    const bill=box(wide?18:0,666,wide?354:390,114,wide?18:0,white)+tx(wide?35:23,695,15,'合计',ink,600,'start')+tx(wide?355:365,696,23,'¥'+cost,ink,700,'end')+cta('提交订单','submitOrder()',711)
    if(wide)return pageTop+group(0,top-62,mainTitle+menuBox)+group(0,top-270,notices)+
     group(410,top-305,choose)+group(410,top-392,bill)+'</svg>'
@@ -558,7 +559,7 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
     const hintY=topRows+ch*4+20+19*f
     const hints=tx(21,hintY,13,'云朵路 18 号一层 · 示例门店',dim,500,'start')+
      tx(21,hintY+19+5*f,13,'含乳、蛋、小麦，部分配料含坚果。',dim,500,'start')+
-     tx(21,hintY+38+10*f,13,'使用体验资料，不会实际扣款。',dim,500,'start')
+     tx(21,hintY+38+10*f,13,'仅供体验，订单将同步至门店，不扣款。',dim,500,'start')
     const totalBar=box(0,H-91-14*f,390,91+14*f,0,white)+tx(22,H-69-8*f,15,'合计',ink,600,'start')+
      tx(366,H-68-8*f,21,'¥'+cost,ink,700,'end')+cta('提交订单','submitOrder()',H-61-6*f)
     return pageTop+myOrder+fields+hints+totalBar+'</svg>'
@@ -594,7 +595,7 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
   const bottom=tx(45,510,14,amt>1?'我的作品卡 '+(idx+1)+' / '+amt:'我的作品卡',ink,650,'start')+saveBtn+
     box(18,536,354,166,22,white)+`<g id="kitchen">${trackArt(progress,code,info.phase||0,info.state)}</g>`+
     hit('订单明细','orderDetails()',18,704,354,46,tx(24,730,13,'订单 '+orderNumber+'  ·  '+when+' 自取',ink,500,'start')+tx(345,730,13,'订单详情',blue,600,'end')+caret(361,725))+
-    tx(195,762,12,'模拟订单 · 进度与本机管理端同步',dim,500)
+    tx(195,762,12,'模拟订单 · 与门店同步制作进度',dim,500)
   if(wide)return pageTop+group(24,top-53,printed,.88)+group(410,top-430,bottom)+'</svg>'
   if(H<780){
    const cardTop=55+10*(H-570)/210
@@ -915,7 +916,7 @@ function checkout(){
 }
 function pickupForm(){
  const times=slots()
- pop(`<div class="pad checkout"><h2>取餐信息</h2><p>ElE 体验店 · 每日 10:00–20:00<br>请使用体验资料，不需要真实手机号。</p>
+ pop(`<div class="pad checkout"><h2>取餐信息</h2><p>ElE 体验店 · 北京时间 10:00–20:00<br>仅供体验，请用虚拟资料。订单会同步至门店，手机号只上传尾号四位。</p>
  <label>取餐日期<select id="day" onchange="setDay()">${options(Object.keys(times),draft.day)}</select></label>
  <label>取餐时间<select id="time">${options(times[draft.day]||Object.values(times)[0],draft.time)}</select></label>
  <div class="row"><label>称呼<input maxlength="16" id="who" value="${esc(draft.who)}"></label><label>手机号码<input id="tel" type="tel" maxlength="16" value="${esc(draft.tel)}"></label></div>
@@ -949,13 +950,6 @@ function submitOrder(){
  if(!slots()[draft.day]?.includes(draft.time)){checkout();pickupForm();$('#err').textContent='原时间已过，请重新选择。';return}
  purchaseMode=7;scrollTo(0,0);placePage(gameView(asCake(cart[pick]),7,'',detailsForCheckout()))
 }
-function pay(){
- if(page!==3||purchaseMode!==7||!cart.length)return
- if(!slots()[draft.day]?.includes(draft.time)){checkout();pickupForm();$('#err').textContent='原时间已过，请重新确认。';return}
- purchaseMode=0
- recordSale()
- cardIndex=pick;pick=0;cart=[];draft={};save();go(4)
-}
 function receipt(){
  if(!current)return go(2)
  const v=current
@@ -969,47 +963,17 @@ function saveOrderedCard(){if(page===4&&current&&orders.includes(current))downlo
 function orderDetails(){
  pop(`<div class="pad"><h2>订单详情</h2><p>ElE 体验店 · ${esc(current.time)} 自取<br>云朵路 18 号一层（示例门店）</p>${lines(current.items)}<p>${current.note?'备注 · '+esc(current.note):''}</p><div class="row"><small>订单号 ${orderNo(current)}</small><b>合计 ¥${current.total}</b></div><p>模拟订单 · ${clientPhases[stateOf(current)]}</p>${btn('我的订单','go(2)','btn full')}</div>`)
 }
-// One browser is one demo store. The shopping bag and the order ledger
-// are independent so a second tab editing its bag cannot revert a ticket.
 const phases=['待制作','制作中','装饰打包','待取餐','已完成','已取消']
 const clientPhases=['正在准备','开始制作','装饰打包','可取','已取餐','已取消']
 const stepAction=['开始制作','装饰打包','通知取餐','核销取餐']
-const localOrderKey='eleChiffonHistory'
-let memoryOnly=false, toastId, lastClientPage=0, staffTab=0, sectionId=0, sortId=0, term='',samples=null,showSamples=false
+let toastId, lastClientPage=0, staffTab=0, sectionId=0, sortId=0, term='',samples=null,showSamples=false
 const orderNo=o=>o.no||'T'+String(o.id).slice(-5)
 const units=o=>o.items.reduce((s,x)=>s+x.q,0)
 const stateOf=o=>Number.isInteger(o.state)?o.state:3
 const z2=n=>String(n).padStart(2,'0')
-const clockText=t=>{let d=new Date(t);return z2(d.getHours())+':'+z2(d.getMinutes())}
-const dayText=t=>{let d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日'}
-function pickupStamp(time,origin){
- const match=time.match(/(\d+)月(\d+)日\s+(\d+):(\d+)/)
- if(!match)return origin
- let [,m,d,h,i]=match.map(Number),start=new Date(origin),t=new Date(start.getFullYear(),m-1,d,h,i)
- if(+t<origin-86400000)t.setFullYear(t.getFullYear()+1)
- return +t
-}
-const pickupAt=o=>o.pickup||pickupStamp(o.time,o.id)
-function isDay(t,offset=0){
- const d=new Date();d.setDate(d.getDate()+offset)
- return d.toDateString()===new Date(t).toDateString()
-}
 function whenPickup(o){
  const t=pickupAt(o)
  return (isDay(t)?'今天':isDay(t,1)?'明天':dayText(t))+' '+clockText(t)
-}
-function readLedger(){
- if(memoryOnly)return
- try{
-  const data=JSON.parse(localStorage[localOrderKey]||'[]')
-  if(!Array.isArray(data))return
-  orders=data
-  if(current)current=orders.find(o=>o.id===current.id)||current
- }catch{memoryOnly=true}
-}
-function writeLedger(){
- if(memoryOnly)return
- try{localStorage[localOrderKey]=JSON.stringify(orders)}catch{memoryOnly=true}
 }
 function say(text){
  if(!document.body)return
@@ -1018,62 +982,296 @@ function say(text){
  t.textContent=text;t.hidden=false;clearTimeout(toastId)
  toastId=setTimeout(()=>t.hidden=true,2700)
 }
-function recordSale(){
- readLedger()
- const id=Math.max(Date.now(),(orders[0]?.id||0)+1)
- const occupied=new Set(orders.filter(o=>stateOf(o)<4).map(o=>o.code))
- let code=Math.floor(1000+Math.random()*9000)
- for(let j=0;j<9000&&occupied.has(String(code));j++)code=1000+(code-999)%9000
- let serial=1+orders.reduce((n,o)=>Math.max(n,o.no?parseInt(o.no.slice(1),10)||0:0),0)
- while(orders.some(o=>orderNo(o)==='T'+String(serial).padStart(4,'0')))serial++
- const time=draft.day.replace(/今天 |明天 /,'')+' '+draft.time
- current={id,no:'T'+String(serial).padStart(4,'0'),state:0,events:[[0,id]],code:String(code),items:cart,total:total(),time,pickup:pickupStamp(time,id),who:draft.who,tail:draft.tel.slice(-4),note:draft.note||''}
- orders.unshift(current);writeLedger()
- if(memoryOnly)say('浏览器未允许存储，仅本页临时保留订单')
-}
-const tickets=()=>showSamples?samples:orders
+const tickets=()=>showSamples?samples:staffOrders
 const findTicket=id=>tickets().find(o=>o.id===id)
-function changeState(id,expected,next,code=''){
- if(!showSamples)readLedger()
- const o=findTicket(id)
- if(!o||stateOf(o)!==expected||!((expected>=0&&expected<4&&next===expected+1)||(expected===0&&next===5)))return false
- if(next===4&&(!/^\d{4}$/.test(String(code))||String(code)!==o.code))return false
- o.state=next
- ;(o.events??=[[0,o.id]]).push([next,Date.now()])
- if(!showSamples)writeLedger()
- return true
-}
 function returnToOrder(i){current=orders[i];cardIndex=0;go(4)}
 function clientAlert(){
  const o=orders.find(o=>stateOf(o)===3)||orders.find(o=>stateOf(o)<3)
  const n=orders.filter(v=>stateOf(v)===3).length
  return o?'<button class="clientAlert" onclick="returnToOrder('+orders.indexOf(o)+')">'+ico('order')+'<b>'+orderNo(o)+'</b> '+(stateOf(o)===3?(n>1?n+' 单可取':'可取')+' · 查看取餐码':clientPhases[stateOf(o)]+' · 查看进度')+ico('right')+'</button>':''
 }
-function syncClient(){
- if(page===5&&!showSamples)renderAdmin()
- if(page===4&&orders.some(o=>o.id===current?.id))receipt()
- if(page===2)historyPage()
- if(page<2&&$('#clientStatus'))$('#clientStatus').innerHTML=clientAlert()
+// ElE demo store, China Standard Time. All persisted order data lives behind
+// ele_order. Local and sample orders are never sent through this bridge.
+const storeOffset=8*3600000, storeDate=(t=Date.now())=>new Date(+t+storeOffset)
+const clockText=t=>{const d=storeDate(t);return z2(d.getUTCHours())+':'+z2(d.getUTCMinutes())}
+const dayText=t=>{const d=storeDate(t);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'}
+const pickupAt=o=>o.pickup
+const isDay=(t,offset=0)=>storeDate(t).toISOString().slice(0,10)===storeDate(Date.now()+offset*86400000).toISOString().slice(0,10)
+function storeSlots(){
+ const now=Date.now(), earliest=now+(cart.some(v=>v.s)?240:30)*60000, result={}
+ for(let j=0;j<8;j++){
+  const d=storeDate(now+j*86400000)
+  const name=(j<2?['今天 ','明天 '][j]:'')+dayText(+d-storeOffset)
+  for(let i=20;i<=40;i++){
+   d.setUTCHours(i>>1,i%2*30,0,0)
+   const pickup=+d-storeOffset
+   if(pickup>=earliest)(result[name]??={})[clockText(pickup)]=pickup
+  }
+ }
+ return result
 }
-function syncLedger(){
- const prev=orders.map(o=>o.id+':'+o.state).join(',')
- readLedger()
- if(prev!==orders.map(o=>o.id+':'+o.state).join(','))syncClient()
+function slots(){return Object.fromEntries(Object.entries(storeSlots()).map(([name,times])=>[name,Object.keys(times)]))}
+
+let appPromise, cloudPaying=false,pendingSale, customerRev=0,customerBusy=false,mineFailed=false
+let staffOrders=[],staffRev=0,staffMode='loading',staffBusy=false,staffReading=false
+const cloudMessages={
+ DENIED:'需要先配对门店设备。',CODE:'取餐码不匹配，或该订单尚不可取。',STALE:'订单状态已变化，请核对最新进度。',
+ PICKUP:'此取餐时间已不可用，请重新选择。',RATE_LIMIT:'操作过于频繁，请稍后再试。',INVALID_ITEMS:'请返回购物袋，核对商品、配料与数量。',
+ PRICE:'价格已变化，请刷新页面后重新下单。',CONFIG:'尚未连接门店，请稍后再试。'
 }
-if(typeof window!=='undefined'){
- window.addEventListener('storage',e=>{if(e.key===localOrderKey||e.key===null)syncLedger()})
- window.addEventListener('focus',syncLedger)
+function cloudMessage(e){
+ const status=String(e?.code||e?.name||'').slice(0,42).replace(/[^A-Za-z0-9_-]/g,'')
+ const cause=['SDK','TIMEOUT','DENIED','SERVICE','CONFIG'].includes(e?.message)?e.message:status
+ console.warn('ElE connection',cause)
+ if(cause==='SDK')return '门店服务加载失败，请刷新页面。'
+ return cloudMessages[e?.message]||'暂时无法连接门店，请检查网络后重试。'}
+async function openCloud(){
+ const cfg=window.ELE_CLOUD
+ if(!cfg?.env)throw Error('CONFIG')
+ if(!window.cloudbase&&window.eleReady)await window.eleReady
+ if(!window.cloudbase)throw Error('SDK')
+ const app=window.cloudbase.init({env:cfg.env})
+ const session=await app.auth.getSession()
+ if(session.error)throw session.error
+ if(!session.data?.session){
+  const login=await app.auth.signInAnonymously()
+  if(login?.error)throw login.error
+ }
+ return app.rdb()
 }
+async function cloudRPC(op,payload={}){
+ const send=async()=>{
+  if(!appPromise)appPromise=openCloud().catch(e=>{appPromise=null;throw e})
+  const db=await appPromise
+  const {data,error}=await db.rpc('ele_order',{p_op:op,p_data:payload})
+  if(error){console.warn('ElE RPC',String(error?.code||'network').replace(/[^A-Za-z0-9_-]/g,'').slice(0,28));throw error}
+  if(!data||typeof data!=='object')throw Error('SERVICE')
+  if(data.error)throw Error(data.error)
+  return data
+ }
+ let timer
+ try{
+  return await Promise.race([send(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('TIMEOUT')),14000)})])
+ }finally{clearTimeout(timer)}
+}
+function uuid(){
+ if(crypto.randomUUID)return crypto.randomUUID()
+ const b=crypto.getRandomValues(new Uint8Array(16))
+ b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128
+ return Array.from(b,(x,i)=>([4,6,8,10].includes(i)?'-':'')+x.toString(16).padStart(2,'0')).join('')
+}
+async function saleAttempt(payload){
+ // Keep the retry key, never names, phone numbers or recipes, in this tab.
+ const contents=JSON.stringify(payload)
+ if(pendingSale?.contents===contents)return pendingSale
+ let key,request
+ try{
+  const bytes=Uint16Array.from({length:contents.length},(_,i)=>contents.charCodeAt(i))
+  const digest=await crypto.subtle.digest('SHA-256',bytes)
+  key='eleAttempt:'+window.ELE_CLOUD.env+':'+Array.from(new Uint8Array(digest)).join('-')
+  request=sessionStorage.getItem(key)
+ }catch{}
+ request=request||uuid()
+ try{if(key)sessionStorage.setItem(key,request)}catch{}
+ pendingSale={contents,request,key}
+ return pendingSale
+}
+async function pay(){
+ if(page!==3||purchaseMode!==7||!cart.length||cloudPaying)return
+ const pickup=storeSlots()[draft.day]?.[draft.time]
+ if(!pickup){checkout();pickupForm();$('#err').textContent=cloudMessages.PICKUP;return}
+ cloudPaying=true;customerRev++;customerBusy=false
+ document.body.dataset.paying='true'
+ say('正在向门店提交订单…')
+ try{
+  const payload={items:cart,who:draft.who,tail:draft.tel.slice(-4),note:draft.note||'',pickup,total:total()}
+  const {request,key}=await saleAttempt(payload)
+  const {order}=await cloudRPC('create',{...payload,request})
+  if(!order?.id||!order.items?.length)throw Error('SERVICE')
+  current=order;orders=[order,...orders.filter(o=>o.id!==order.id)]
+  try{if(key)sessionStorage.removeItem(key)}catch{}
+  pendingSale=null
+  cardIndex=pick;pick=0;cart=[];draft={};save()
+  cloudPaying=false
+  go(4);say(orderNo(order)+' · 门店已收到模拟订单')
+ }catch(e){
+  if(e.message==='PICKUP'){checkout();pickupForm();$('#err').textContent=cloudMessages.PICKUP}
+  else say(cloudMessages[e.message]||'没有收到门店确认，请检查网络后重试。')
+ }finally{cloudPaying=false;delete document.body.dataset.paying}
+}
+const orderVersion=list=>list.map(o=>o.id+':'+o.state+':'+(o.code||'')).join(',')
+async function refreshMine(force=false){
+ if(page===5||cloudPaying||(!force&&customerBusy))return
+ const rev=++customerRev
+ customerBusy=true
+ try{
+  const result=await cloudRPC('mine')
+  if(!Array.isArray(result.orders))throw Error('SERVICE')
+  if(rev!==customerRev||page===5)return
+  const changed=mineFailed||orderVersion(orders)!==orderVersion(result.orders)
+  mineFailed=false
+  if(!changed)return
+  orders=result.orders
+  if(current)current=orders.find(o=>o.id===current.id)
+  if(page===4)receipt()
+  if(page===2)historyPage()
+  if(page<2&&$('#clientStatus')){$('#clientStatus').innerHTML=clientAlert();fitMenu()}
+ }catch(e){
+  if(rev===customerRev&&page!==5){
+   if(force||!mineFailed)say(cloudMessage(e))
+   mineFailed=true
+   if(page===2)historyPage()
+  }
+ }finally{if(rev===customerRev)customerBusy=false}
+}
+function staffHeader(){
+ const mode=showSamples?'示例模式':({ready:'设备已配对',denied:'待配对',loading:'连接中',offline:'连接中断'})[staffMode]
+ const live=showSamples||staffMode!=='ready'?'<div class="kLive offline"><i></i>'+mode+'</div>':
+  '<button class="kLive" onclick="deviceSettings()" aria-label="设备已配对，管理或解除配对"><i></i>'+mode+'</button>'
+ return '<div class="kBrand">'+ele+'ElE</div><div class="kStore">'+ki('store')+'ElE 体验店</div>'+live+btn(ki('switch')+'客户端','leaveAdmin()','toCustomer')
+}
+function purgeStaff(){
+ staffRev++;staffReading=false;staffOrders=[];staffMode='loading';term=''
+ d.close();d.innerHTML=''
+}
+function staffGate(){
+ const denied=staffMode==='denied',loading=staffMode==='loading'
+ $('header').innerHTML=staffHeader()
+ const title=denied?'配对门店设备':loading?'正在连接门店':'暂时无法连接门店'
+ const tip=denied?'店员配对后可查看并处理门店订单。':loading?'正在核对本设备的权限。':'请检查网络，也可以先试用示例看板。'
+ main.innerHTML='<div class="cloudGate"><div class="kEmpty">'+ki('store')+'<strong>'+title+'</strong><p>'+tip+'</p><div>'+
+ (loading?'':denied?btn('输入配对口令','pairDialog()','kMainButton'):btn('重新连接','refreshStaff(true)','kMainButton'))+
+ btn('查看示例','previewOrders()','kLink')+'</div></div></div>'
+}
+function pairDialog(){
+ pop('<div class="pad kSheet"><h2>配对门店设备</h2><p>请输入店主生成的一次性口令。口令 10 分钟内有效，配对后本浏览器可管理订单 12 小时。</p>'+
+ '<form onsubmit="event.preventDefault();pairDevice()"><input id="pairToken" type="password" maxlength="40" autocomplete="off" placeholder="一次性配对口令" aria-label="配对口令" required>'+
+ '<p role="alert" id="pairError"></p><button class="kMainButton" type="submit">确认配对</button></form>'+btn('先试用示例看板','previewOrders()','kVoid')+'</div>')
+}
+async function pairDevice(){
+ if(staffBusy||page!==5||showSamples)return
+ const token=$('#pairToken').value.trim()
+ if(!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(token)){$('#pairError').textContent='请粘贴完整的配对口令。';return}
+ staffBusy=true
+ try{
+  const result=await cloudRPC('pair',{token})
+  if(!result.ok)throw Error('DENIED')
+  d.close();d.innerHTML='';staffMode='loading';renderAdmin()
+  await refreshStaff(true)
+ }catch(e){
+  const message=e.message==='DENIED'?'配对口令无效或已过期。':cloudMessage(e)
+  if(d.open&&$('#pairError'))$('#pairError').textContent=message
+  else say(message)
+ }finally{staffBusy=false}
+}
+function deviceSettings(){
+ pop('<div class="pad kSheet"><h2>门店设备</h2><p>配对 12 小时后自动失效。解除后，本浏览器需重新配对才能管理订单。</p>'+
+ btn('保留配对','d.close()','btn full')+btn('解除本设备配对','unpairDevice()','kVoid')+'</div>')
+}
+async function unpairDevice(){
+ if(staffBusy||page!==5||showSamples)return
+ staffBusy=true;staffRev++;staffReading=false
+ try{
+  const result=await cloudRPC('unpair')
+  if(!result.ok)throw Error('SERVICE')
+  purgeStaff();staffMode='denied';renderAdmin();say('本设备已解除配对')
+ }catch(e){staffError(e)}finally{staffBusy=false}
+}
+function staffError(e){
+ if(e.message==='DENIED'){
+  purgeStaff();staffMode='denied';renderAdmin();pairDialog();return
+ }
+ if(e.message==='STALE'){d.close();say(cloudMessages.STALE);return refreshStaff(true)}
+ if(d.open&&$('#kProblem'))$('#kProblem').textContent=cloudMessage(e)
+ else{if(d.open)d.close();say(cloudMessage(e))}
+}
+async function refreshStaff(force=false){
+ if(page!==5||showSamples||(!force&&(staffBusy||staffReading)))return
+ const rev=++staffRev
+ staffReading=true
+ try{
+  const {orders:list}=await cloudRPC('queue')
+  if(!Array.isArray(list))throw Error('SERVICE')
+  if(rev!==staffRev||page!==5||showSamples)return
+  const redraw=force||staffMode!=='ready'||orderVersion(staffOrders)!==orderVersion(list)
+  staffMode='ready';staffOrders=list
+  if(redraw)renderAdmin()
+ }catch(e){
+  if(rev!==staffRev||page!==5||showSamples)return
+  if(e.message==='DENIED')staffError(e)
+  else{
+   purgeStaff();staffMode='offline';renderAdmin();say(cloudMessage(e))
+  }
+ }finally{if(rev===staffRev)staffReading=false}
+}
+function previewOrders(){
+ if(staffBusy)return
+ purgeStaff()
+ showSamples=!showSamples
+ if(showSamples&&!samples)samples=sampleTickets()
+ staffNavigate(0)
+ if(!showSamples)return refreshStaff(true)
+}
+function refreshBoard(){
+ if(staffBusy)return
+ if(showSamples)return renderAdmin()
+ return refreshStaff(true)
+}
+async function finishChange(id,prev,next,code=''){
+ if(page!==5||staffBusy)return
+ const old=findTicket(id)
+ if(!old||stateOf(old)!==prev)return staffError(Error('STALE'))
+ staffBusy=true;staffRev++;staffReading=false
+ try{
+  if(showSamples){
+   if(!((prev>=0&&prev<4&&next===prev+1)||(prev===0&&next===5)))throw Error('STALE')
+   if(next===4&&String(code)!==old.code)throw Error('CODE')
+   old.state=next;old.events.push([next,Date.now()])
+  }else{
+   const {order}=await cloudRPC('change',{id,prev,next,code})
+   if(order?.id!==id||order.state!==next)throw Error('STALE')
+   staffOrders=staffOrders.map(o=>o.id===id?order:o)
+  }
+  d.close();renderAdmin()
+  const msg=['','已开始制作','已进入装饰打包','已通知取餐，客户端可查看取餐码','核销成功，订单已完成','已取消订单']
+  say(orderNo(old)+' · '+msg[next])
+ }catch(e){await staffError(e)}finally{staffBusy=false}
+}
+async function verifyOrder(id){
+ if(staffBusy||page!==5)return
+ const code=$('#kPin').value.trim()
+ if(!/^\d{4}$/.test(code)){$('#kProblem').textContent='请填写四位取餐码。';return}
+ if(id)return finishChange(id,3,4,code)
+ staffBusy=true
+ try{
+  const match=showSamples?samples.find(o=>o.state===3&&o.code===code):await cloudRPC('lookup',{code})
+  if(!match?.id)throw Error('CODE')
+  if(!findTicket(match.id)&&!showSamples)await refreshStaff(true)
+  if(!findTicket(match.id))return
+  verifyDialog(match.id);$('#kPin').value=code
+ }catch(e){await staffError(e)}finally{staffBusy=false}
+}
+function syncVisible(){
+ if(document.visibilityState==='hidden'||cloudPaying||staffBusy)return
+ if(page===5){
+  if(!showSamples&&['ready','offline'].includes(staffMode)&&!d.open&&!['kSearch','kPin'].includes(document.activeElement?.id))return refreshStaff()
+ }else if(page!==3&&(mineFailed||page===2||orders.some(o=>o.state<4)))return refreshMine()
+}
+window.addEventListener('online',syncVisible)
+window.addEventListener('focus',syncVisible)
+document.addEventListener('visibilitychange',syncVisible)
+setInterval(syncVisible,6000)
+
 function sampleTickets(){
  const now=Date.now()
  return [0,1,2,3,0,1,3,4].map((state,i)=>{
-  const id=now-(i*3+1)*60000,stamp=new Date(now)
-  stamp.setDate(stamp.getDate()+(i===2||i===5?1:0));stamp.setHours(11+i, i%2?30:0,0,0)
+  const id=now-(i*3+1)*60000,stamp=storeDate(now)
+  stamp.setUTCDate(stamp.getUTCDate()+(i===2||i===5?1:0));stamp.setUTCHours(11+i, i%2?30:0,0,0)
   const v=i%3===1?{i:i%4,s:0,c:0,q:i===1?2:1,msg:''}:demoRecipe([2,0,1,3,0,4,5,0][i])
   const items=[v]
   if(i===1||i===6)items.push({i:2,s:0,c:0,q:1,msg:''})
   if(i===2)v.msg='生日快乐'
-  return {id,no:'T0'+(278-i),who:['小象','阿梨','晨晨','小禾','安安','可可','西西','小林'][i],tail:'0000',time:dayText(stamp)+' '+clockText(stamp),pickup:+stamp,items,total:items.reduce((a,b)=>a+b.q*unit(b),0),state,code:String(8200+i),note:['蛋糕分切 6 份','另配 3 把叉子','','','蜡烛单独放','','',''][i],events:Array.from({length:state+1},(_,j)=>[j,id+j*60000])}
+  return {id,no:'T0'+(278-i),who:['小象','阿梨','晨晨','小禾','安安','可可','西西','小林'][i],tail:'0000',time:dayText(+stamp-storeOffset)+' '+clockText(+stamp-storeOffset),pickup:+stamp-storeOffset,items,total:items.reduce((a,b)=>a+b.q*unit(b),0),state,code:String(8200+i),note:['蛋糕分切 6 份','另配 3 把叉子','','','蜡烛单独放','','',''][i],events:Array.from({length:state+1},(_,j)=>[j,id+j*60000])}
  })
 }
 
@@ -1101,39 +1299,34 @@ function roleHash(admin){
  if(typeof history==='undefined'||!location.protocol.startsWith('http'))return
  try{history.replaceState(null,'',location.pathname+location.search+(admin?'#manage':''))}catch{}
 }
-function openAdmin(){
- if(page===5)return
+async function openAdmin(){
+ if(page===5||cloudPaying)return
  lastClientPage=page;kPage=0;auxPage=0;document.body?.classList.remove('isMenu','pastPage');stopClock();d.close();page=5;term='';staffTab=0;sectionId=0;sortId=0;showSamples=false
  document.body?.classList.remove('viewOrder');document.body?.classList.add('isStaff')
- readLedger();roleHash(true);renderAdmin();scrollTo(0,0)
+ roleHash(true);staffMode='loading';staffOrders=[];renderAdmin();scrollTo(0,0)
+ return refreshStaff(true)
 }
 function leaveAdmin(){
- showSamples=false;roleHash(false);readLedger();document.body?.classList.remove('isStaff')
+ if(staffBusy)return
+ purgeStaff()
+ showSamples=false;roleHash(false);document.body?.classList.remove('isStaff')
  go(lastClientPage===4&&!orders.some(o=>o.id===current?.id)?2:lastClientPage)
+ return refreshMine(true)
 }
 function staffNavigate(i,tab=0){
  term='';kPage=0;auxPage=0;staffTab=tab;sectionId=i;renderAdmin();scrollTo(0,0)
 }
-function previewOrders(){
- showSamples=!showSamples
- if(showSamples&&!samples)samples=sampleTickets()
- staffNavigate(0)
-}
-function refreshBoard(){
- readLedger();renderAdmin();say(showSamples?'已刷新示例看板':'已刷新本机订单')
-}
 const allQty=list=>list.reduce((t,o)=>t+units(o),0)
 function renderAdmin(){
  if(page!==5)return
+ if(!showSamples&&staffMode!=='ready')return staffGate()
  const list=tickets(),onQueue=sectionId===0
  const navigation=staffSections.map(([k,v],i)=>'<button onclick="staffNavigate('+i+')" aria-pressed="'+(i===sectionId)+'">'+ki(k)+v+'</button>').join('')
  let tabs=queueTabs.map((label,j)=>'<button aria-pressed="'+(j===staffTab)+'" onclick="staffNavigate(0,'+j+')">'+label+'<span>'+list.filter(o=>matchesTicket(o,j)).length+'</span></button>').join('')
  tabs+='<div class="kSelect"><select aria-label="更多订单状态" onchange="staffNavigate(0,Number(this.value))"><option value="0">更多</option>'+queueTabs.slice(4).map((v,i)=>'<option value="'+(i+4)+'" '+(staffTab===i+4?'selected':'')+'>'+v+' '+list.filter(o=>matchesTicket(o,i+4)).length+'</option>').join('')+'</select></div>'
- const status=showSamples?'示例模式':memoryOnly?'仅当前页面':'本机同步'
- const top='<div class="kBrand">'+ele+'ElE</div><div class="kStore">'+ki('store')+'ElE 体验店</div><div class="kLive"><i></i>'+status+'</div>'+btn(ki('switch')+'客户端','leaveAdmin()','toCustomer')
- $('header').innerHTML=top
+ $('header').innerHTML=staffHeader()
  const demo='<button class="kDemo" onclick="previewOrders()" aria-pressed="'+showSamples+'">'+ki('demo')+(showSamples?'退出示例':'示例')+'</button>'
- const hint=showSamples?'<div class="kSample">示例订单仅供练习，不影响你的订单。<button onclick="previewOrders()">回到本机订单</button></div>':''
+ const hint=showSamples?'<div class="kSample">示例订单仅供练习，不影响你的订单。<button onclick="previewOrders()">回到门店订单</button></div>':''
  const toolbar='<div class="kToolbar"><div id="kCount"></div><div class="kTools"><label>'+ico('search')+'<input type="search" id="kSearch" placeholder="单号 / 取餐人 / 尾号" aria-label="搜索订单" value="'+esc(term)+'" oninput="term=this.value;kPage=0;showQueue()"></label><label class="kSort">'+ki('sort')+'<select aria-label="订单排序" onchange="sortId=Number(this.value);kPage=0;showQueue()">'+['最新下单','最早取餐','等待最久'].map((name,i)=>'<option value="'+i+'" '+(i===sortId?'selected':'')+'>'+name+'</option>').join('')+'</select></label><button class="kRefresh" aria-label="刷新订单" onclick="refreshBoard()">'+ki('refresh')+'</button></div></div>'
  main.innerHTML='<div class="kRail">'+navigation+demo+'</div><div class="kMain">'+hint+(onQueue?'<div class="kTabs">'+tabs+'</div>'+toolbar+'<div id="kBoard"></div>':panelView(list))+'</div>'
  if(onQueue){
@@ -1143,6 +1336,7 @@ function renderAdmin(){
  }else layoutPanel()
 }
 function showQueue(){
+ if(!$('#kBoard'))return
  const s=term.trim().toLowerCase()
  const list=tickets().filter(o=>matchesTicket(o,staffTab)&&(!s||[orderNo(o),o.who,o.tail,...o.items.map(v=>displayName(asCake(v)))].join(' ').toLowerCase().includes(s)))
  list.sort((a,b)=>sortId===1?pickupAt(a)-pickupAt(b):sortId===2?a.id-b.id:b.id-a.id)
@@ -1150,7 +1344,7 @@ function showQueue(){
  pagedOrders(list)
 }
 function emptyBoard(filtered){
- return '<div class="kEmpty">'+ki(filtered?'queue':'store')+'<strong>'+(filtered?'没有符合条件的订单':'还没有收到订单')+'</strong><p>'+(filtered?'切换状态或清除搜索条件后再看。':'在这个浏览器完成模拟支付，订单就会出现在这里。')+'</p><div>'+(filtered?btn('查看全部','staffNavigate(0)','kMainButton'):btn('去客户端点单','leaveAdmin()','kMainButton')+btn('查看示例看板','previewOrders()','kLink'))+'</div></div>'
+ return '<div class="kEmpty">'+ki(filtered?'queue':'store')+'<strong>'+(filtered?'没有符合条件的订单':'还没有收到订单')+'</strong><p>'+(filtered?'切换状态或清除搜索条件后再看。':'顾客完成模拟支付后，订单就会出现在这里。')+'</p><div>'+(filtered?btn('查看全部','staffNavigate(0)','kMainButton'):btn('去客户端点单','leaveAdmin()','kMainButton')+btn('查看示例看板','previewOrders()','kLink'))+'</div></div>'
 }
 function stateChip(o){return '<span class="kPill kState'+stateOf(o)+'">'+phases[stateOf(o)]+'</span>'}
 function ticketAction(o){
@@ -1192,13 +1386,7 @@ function confirmVoid(id){
 function advanceTicket(id,state){
  const o=findTicket(id);if(!o)return
  if(state===3)return verifyDialog(id)
- finishChange(id,state,state+1)
-}
-function finishChange(id,prev,next,code){
- const ok=changeState(id,prev,next,code)
- d.close();renderAdmin()
- const msg=['','已开始制作','已进入装饰打包','已通知取餐，客户端可查看取餐码','核销成功，订单已完成','已取消订单']
- say(ok?orderNo(findTicket(id))+' · '+msg[next]:'状态已变化，已刷新订单')
+ return finishChange(id,state,state+1)
 }
 function verifyForm(id){
  return '<form class="kVerify" onsubmit="event.preventDefault();verifyOrder('+id+')"><label for="kPin">四位取餐码</label><input id="kPin" inputmode="numeric" type="text" maxlength="4" autocomplete="off" pattern="[0-9]{4}" required placeholder="····" aria-label="四位取餐码"><div id="kProblem" role="alert"></div><button class="kMainButton" type="submit">'+ki('verify')+'确认核销</button></form>'
@@ -1207,14 +1395,6 @@ function verifyDialog(id){
  const o=findTicket(id);if(!o)return
  pop('<div class="kSheet pad"><h2>核销取餐</h2><p>'+orderNo(o)+' · '+units(o)+' 件 · '+esc(o.who||'体验顾客')+'</p>'+verifyForm(id)+'<p>'+(showSamples?'示例取餐码 '+o.code:'请核对客户作品卡下方的取餐码。')+'</p></div>')
  $('#kPin').focus()
-}
-function verifyOrder(id){
- const code=$('#kPin').value.trim()
- if(!showSamples)readLedger()
- const found=tickets().filter(o=>stateOf(o)===3&&o.code===code&&(!id||o.id===id))
- if(found.length!==1){$('#kProblem').textContent=found.length>1?'有重复号码，请从对应订单核销。':'取餐码不匹配，或该订单尚不可取。';return}
- if(!id){verifyDialog(found[0].id);$('#kPin').value=code;return}
- finishChange(id,3,4,code)
 }
 function panelView(list){
  if(sectionId===2){
@@ -1234,7 +1414,7 @@ function panelView(list){
  }
  const today=list.filter(o=>isDay(o.id)),valid=today.filter(o=>stateOf(o)!==5),amount=valid.reduce((sum,o)=>sum+o.total,0)
  const summary=[['今日下单',today.length+' 单'],['有效商品',allQty(valid)+' 件'],['模拟订单金额','¥'+amount],['已取消',today.length-valid.length+' 单']]
- return '<div class="kPage kReport"><h2>今日报表</h2><p>'+dayText(Date.now())+' · 按本机下单时间统计，金额不含已取消订单。</p><div class="kGrid">'+summary.map(x=>'<div class="kBox"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div><div class="kBox"><h3>今日订单状态</h3>'+phases.map((name,i)=>'<div class="kPair"><span>'+name+'</span><b>'+today.filter(o=>stateOf(o)===i).length+' 单</b></div>').join('')+'</div></div>'
+ return '<div class="kPage kReport"><h2>今日报表</h2><p>'+dayText(Date.now())+' · 按门店时间统计，金额不含已取消订单。</p><div class="kGrid">'+summary.map(x=>'<div class="kBox"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div><div class="kBox"><h3>今日订单状态</h3>'+phases.map((name,i)=>'<div class="kPair"><span>'+name+'</span><b>'+today.filter(o=>stateOf(o)===i).length+' 单</b></div>').join('')+'</div></div>'
 }
 if(typeof window!=='undefined')setInterval(()=>{
  if(page===5)document.querySelectorAll('[data-wait]').forEach(el=>{
@@ -1292,7 +1472,7 @@ function historyPage(){
   const names=v.items.map(t=>displayName(asCake(t))+' × '+t.q).join('、')
   return '<div class="hCard"><div class="kId"><b>'+orderNo(v)+'</b>'+stateChip(v)+'<span>'+esc(whenPickup(v))+' 自取</span></div><div class="hNames">'+esc(names)+'</div><div class="kFoot"><b>¥'+v.total+'</b><div>'+btn('再来一单','again('+i+')','kLink')+btn('作品卡与进度','returnToOrder('+i+')','hLink')+'</div></div></div>'
  }).join('')
- main.innerHTML='<div class="historyList"><div class="row"><h2>我的订单</h2>'+btn('返回菜单','resetMenu()','kLink')+'</div>'+(cards||'<div class="kEmpty">'+ki('queue')+'<strong>还没有订单</strong>'+btn('去点单','go(1)','kLink')+'</div>')+pager(historyIndex,totalPages,'shiftHistory')+'</div>'
+ main.innerHTML='<div class="historyList"><div class="row"><h2>我的订单</h2>'+btn('返回菜单','resetMenu()','kLink')+'</div>'+(cards||'<div class="kEmpty">'+ki('queue')+'<strong>'+(mineFailed?'暂时无法获取订单':'还没有订单')+'</strong>'+btn('去点单','go(1)','kLink')+'</div>')+pager(historyIndex,totalPages,'shiftHistory')+'</div>'
 }
 function resizeAvailable(){
  if(typeof window==='undefined'||!window.innerHeight)return
@@ -1329,6 +1509,7 @@ function layoutPanel(){
 go(0)
 resizeAvailable()
 if(typeof location!=='undefined'&&location.hash==='#manage')openAdmin()
+else refreshMine(true)
 
 async function shareWorkshop(b){
 const url=location.origin+location.pathname+location.search,title='ElE · DIY 戚风蛋糕工坊';
