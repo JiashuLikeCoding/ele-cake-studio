@@ -1020,38 +1020,77 @@ const cloudMessages={
  PRICE:'价格已变化，请刷新页面后重新下单。',CONFIG:'尚未连接门店，请稍后再试。'
 }
 function cloudMessage(e){
- const status=String(e?.code||e?.name||'').slice(0,42).replace(/[^A-Za-z0-9_-]/g,'')
- const cause=['SDK','TIMEOUT','DENIED','SERVICE','CONFIG'].includes(e?.message)?e.message:status
- console.warn('ElE connection',cause)
- if(cause==='SDK')return '门店服务加载失败，请刷新页面。'
+ if(e?.message?.startsWith('AUTH_'))return '访客登录未完成，请检查网络并重试。'
+ if(e?.message?.startsWith('RPC_'))return '门店未响应，请稍后再试。'
  return cloudMessages[e?.message]||'暂时无法连接门店，请检查网络后重试。'}
+// CloudBase anonymous sessions are scoped to a random installation ID. Only
+// that identifier persists between visits, never the returned bearer token.
+let cloudIdentity
+async function cloudPost(stage,path,headers,body){
+ const host='https://'+window.ELE_CLOUD.env+'.api.tcloudbasegateway.com'
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),22000)
+ try{
+  const res=await fetch(host+path,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+   referrerPolicy:'strict-origin-when-cross-origin',signal:controller.signal,
+   headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)})
+  const json=await res.json().catch(()=>null)
+  if(!res.ok||!json){
+   const type=String(json?.code||json?.error||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40)
+   throw Error(stage+'_'+res.status+'_'+type)
+  }
+  return json
+ }catch(e){
+  const id=e.message?.startsWith(stage+'_')?e.message:stage+'_NETWORK'
+  console.warn('ElE',id)
+  throw Error(id)
+ }finally{clearTimeout(timeout)}
+}
 async function openCloud(){
  const cfg=window.ELE_CLOUD
  if(!cfg?.env)throw Error('CONFIG')
- if(!window.cloudbase&&window.eleReady)await window.eleReady
- if(!window.cloudbase)throw Error('SDK')
- const app=window.cloudbase.init({env:cfg.env})
- const session=await app.auth.getSession()
- if(session.error)throw session.error
- if(!session.data?.session){
-  const login=await app.auth.signInAnonymously()
-  if(login?.error)throw login.error
+ const deviceKey='eleGuestV1:'+cfg.env
+ if(!cloudIdentity){
+  try{cloudIdentity=localStorage.getItem(deviceKey)}catch{}
+  if(!cloudIdentity){
+   cloudIdentity=uuid()+uuid()
+   try{localStorage.setItem(deviceKey,cloudIdentity)}catch{}
+  }
  }
- return app.rdb()
+ let authPromise,validUntil=0
+ function authorize(){
+  if(!authPromise||Date.now()>validUntil){
+   validUntil=Infinity
+   authPromise=cloudPost('AUTH','/auth/v1/signin/anonymously',{'x-device-id':cloudIdentity},{}).then(info=>{
+    if(!info.access_token)throw Error('AUTH_RESPONSE')
+    validUntil=Date.now()+Math.max(10,Number(info.expires_in||3600)-120)*1000
+    return info.access_token
+   }).catch(e=>{authPromise=null;throw e})
+  }
+  return authPromise
+ }
+ return {async rpc(name,args){
+  const invoke=async()=>cloudPost('RPC','/v1/rdb/rest/rpc/ele_order',{Authorization:'Bearer '+await authorize()},args)
+  try{return {data:await invoke()}}catch(e){
+   if(!e.message.startsWith('RPC_401_'))throw e
+   authPromise=null
+   return {data:await invoke()}
+  }
+ }}
 }
 async function cloudRPC(op,payload={}){
  const send=async()=>{
   if(!appPromise)appPromise=openCloud().catch(e=>{appPromise=null;throw e})
   const db=await appPromise
   const {data,error}=await db.rpc('ele_order',{p_op:op,p_data:payload})
-  if(error){console.warn('ElE RPC',String(error?.code||'network').replace(/[^A-Za-z0-9_-]/g,'').slice(0,28));throw error}
+  if(error)throw error
   if(!data||typeof data!=='object')throw Error('SERVICE')
   if(data.error)throw Error(data.error)
   return data
  }
  let timer
  try{
-  return await Promise.race([send(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('TIMEOUT')),14000)})])
+  return await Promise.race([send(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('TIMEOUT')),35000)})])
  }finally{clearTimeout(timer)}
 }
 function uuid(){
@@ -1096,7 +1135,7 @@ async function pay(){
   go(4);say(orderNo(order)+' · 门店已收到模拟订单')
  }catch(e){
   if(e.message==='PICKUP'){checkout();pickupForm();$('#err').textContent=cloudMessages.PICKUP}
-  else say(cloudMessages[e.message]||'没有收到门店确认，请检查网络后重试。')
+  else{say(cloudMessages[e.message]||'暂未收到确认。请先查看我的订单，重试同一单不会重复下单。')}
  }finally{cloudPaying=false;delete document.body.dataset.paying}
 }
 const orderVersion=list=>list.map(o=>o.id+':'+o.state+':'+(o.code||'')).join(',')
