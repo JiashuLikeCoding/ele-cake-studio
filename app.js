@@ -3,23 +3,28 @@ search:'M18 10a8 8 0 11-16 0 8 8 0 0116 0m-2 6 6 6',minus:'M5 12h14',heart:'M12 
 })[n]+'"/></svg>',ele='<svg viewBox="0 0 66 54" class="ele"><path d="M6 34Q4 12 24 12C35-2 56 6 56 22v7q0 6 6 0 3 12-10 11l-5-2v7q0 4-4 4h-7q-4 0-4-9h-9q0 9-4 9h-8q-5 0-5-15ZM6 26Q1 29 2 35M36 14C21 3 15 27 29 32q9 3 10-8"/><circle cx="47" cy="21" r="2" fill="currentColor" stroke="none"/></svg>'
 const products=[['草莓雪绒戚风',38,168,258,'鲜草莓切片，配上轻盈的香草奶油和松软的戚风胚。'],['金芒鲜奶戚风',36,158,248,'香甜芒果果肉与鲜奶油层层相叠。'],['黑巧可可戚风',39,178,268,'可可戚风胚夹入黑巧奶油，点缀微苦巧克力卷。'],['蓝莓云朵戚风',38,168,258,'蓝莓果酱融入奶油，搭配整颗新鲜蓝莓。']],sizes=['单片','6 寸','8 寸'],storeName='ElE 体验店',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),get=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return []}}
 let cart=get('eleChiffonBag'),orders=get('eleChiffonHistory'),page=0,filter=0,a,edit=-1,draft={},current
-function save(){try{localStorage.eleChiffonBag=JSON.stringify(cart);localStorage.eleChiffonHistory=JSON.stringify(orders)}catch{}}
+function save(){try{localStorage.eleChiffonBag=JSON.stringify(cart)}catch{}}
 const photo=(i,s=0)=>`<span class="photo ${s?"whole":""}" style="--x:${i%2?100:0}%;--y:${i>1?100:0}%"></span>`,unit=v=>v.recipe?customPrice(v):products[v.i][1+v.s]+(v.c?5:0),total=()=>cart.reduce((n,v)=>n+unit(v)*v.q,0),btn=(t,f,c='btn')=>`<button class="${c}" onclick="${f}">${t}</button>`,pop=h=>{d.classList?.remove?.('cakeStage');document.body?.classList.remove('studioOpen');d.innerHTML=btn(ico('close'),'d.close()','circle close')+h;if(!d.open)d.showModal();d.scrollTop=0}
 d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}
 const categories=['人气推荐','水果蛋糕','经典可可','整糕预约','我的收藏'],names=['Strawberry','Mango','Dark Chocolate','Blueberry'],flavors=['鲜草莓 · 香草奶油','金芒果 · 鲜奶油','黑巧克力 · 可可戚风胚','蓝莓果酱 · 鲜果'],favorites=get('eleFav')
 let query=''
 const count=()=>cart.reduce((n,v)=>n+v.q,0)
 function head(){
-$('header').innerHTML=btn(ele+'ElE','resetMenu()','brand')+'<div class="mid">'+btn(ico('search'),'searchMenu()','search')+btn(ico('order')+' 我的订单','go(2)','orders')+'</div>'
+$('header').innerHTML=btn(ele+'ElE','resetMenu()','brand')+'<div class="mid">'+btn(ico('search'),'searchMenu()','search')+btn(ico('order')+' 我的订单','go(2)','orders')+btn(ki('switch')+'管理端','openAdmin()','toAdmin')+'</div>'
 }
 function resetMenu(){filter=0;query='';go(0)}
 function searchMenu(){pop('<div class="pad"><h2>搜索蛋糕</h2><input id="search" type="search" placeholder="试试草莓、芒果、可可…" oninput="results(this.value)"><div id="hits"></div></div>');results('');$('#search').focus()}
 function results(q){$('#hits').innerHTML=products.map((v,i)=>[v[0],names[i],flavors[i]].join('').toLowerCase().includes(q.trim().toLowerCase())?btn(photo(i)+v[0]+ico('right'),'openItem('+i+',0)','line full'):'').join('')||'<p>没有找到这个口味</p>'}
-function go(p){document.body?.classList.toggle('viewOrder',p===3||p===4);stopClock();purchaseMode=0;d.close();page=p;head();scrollTo(0,0);if(p===3)return checkout();if(p===2)return historyPage();if(p===4)return receipt()
+function go(p){
+ document.body?.classList.toggle('isMenu',p<2)
+ document.body?.classList.toggle('pastPage',p===2)
+ if(p===2)historyIndex=0
+ menuPage=0
+ document.body?.classList.toggle('viewOrder',p===3||p===4);stopClock();purchaseMode=0;d.close();page=p;head();scrollTo(0,0);if(p===3)return checkout();if(p===2)return historyPage();if(p===4)return receipt()
 main.innerHTML=`<section class="row location">${btn(ico('pin')+storeName+ico('right'),'shop()','store')}<div class="locActions"><a href="./ElE-Phone.mp4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>看演示</a><button onclick="shareWorkshop(this)"><svg viewBox="0 0 24 24"><path d="M12 14V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2"/></svg>分享</button></div></section>
-<button class="banner" onclick="diy()">${drawCake(demoRecipe(2))}<span class="kicker">CHIFFON STUDIO · 模拟点单</span><strong>DIY 蛋糕工坊</strong><span class="link">开始搭配 ${ico('arrow')}</span></button>
+<div id="clientStatus">${clientAlert()}</div><button class="banner" onclick="diy()">${drawCake(demoRecipe(2))}<span class="kicker">CHIFFON STUDIO · 模拟点单</span><strong>DIY 蛋糕工坊</strong><span class="link">开始搭配 ${ico('arrow')}</span></button>
 <div class="browse"><aside></aside><section class="items"></section></div><div class="dock"></div>`;catalog()}
-function selectCat(j){filter=j;catalog();let y=$('.browse').getBoundingClientRect().top;if(y<0)scrollBy(0,y-4)}
+function selectCat(j){filter=j;menuPage=0;catalog()}
 function catalog(){
 $('aside').innerHTML=btn(ico('cake')+'DIY 工坊','diy()','make')+categories.map((t,j)=>btn(ico(['star','fruit','choc','whole','heart'][j])+t,'selectCat('+j+')',filter===j?'picked':'')).join('')
 let ids=[[0,1,2,3],[0,1,3],[2],[0,1,2,3],favorites][filter],s=filter===3?1:0
@@ -27,7 +32,7 @@ $('.items').innerHTML='<div class="title">'+categories[filter]+'<em>'+['Best Sel
 let v=products[i],n=cart.filter(a=>a.i===i&&a.s===0).reduce((n,v)=>n+v.q,0)
 return `<article><button class="product" onclick="openItem(${i},${s})">${photo(i,s)}<span class="info"><strong>${v[0]}</strong><small>${s?'6 寸 / 8 寸 · 提前 4 小时':flavors[i]}</small><b>¥${v[s+1]}<small>${s?' 起':' / 片'}</small></b></span></button>
 <button aria-label="收藏${v[0]}" aria-pressed="${favorites.includes(i)}" class="fav" onclick="favorite(${i})">${ico('heart')}</button><div class="quick">${s?btn('选规格','openItem('+i+',1)','mini'):((n?btn(ico('minus'),'quick('+i+',-1)','less')+n:'')+btn(ico('plus'),'quick('+i+',1)','more'))}</div></article>`}).join('')+'</div>'+(!ids.length?'<div class="center">'+ele+'<p>轻点爱心，收藏喜欢的口味</p></div>':'')
-dock()}
+$('.items').insertAdjacentHTML?.('beforeend','<div id="menuFlip"></div>');dock();fitMenu()}
 function favorite(i){let k=favorites.indexOf(i);if(k<0)favorites.push(i);else favorites.splice(k,1);try{localStorage.eleFav=JSON.stringify(favorites)}catch{}catalog()}
 function quick(i,x){let k=cart.findIndex(v=>v.i===i&&!v.s);if(k<0&&x>0)cart.push({i,s:0,q:1,c:0,msg:''});else if(k>=0){cart[k].q=Math.min(99,cart[k].q+x);if(!cart[k].q)cart.splice(k,1)}save();catalog()}
 function dock(){let n=count();$('.dock').innerHTML=btn('<span class="basket">'+ico('bag')+(n?'<b>'+n+'</b>':'')+'</span>'+(n?'¥'+total():'购物袋是空的'),'bag()','summary')+(n?btn('去结算 '+ico('arrow'),'go(3)'):'<span class="hint">点击 ＋ 加购</span>')}
@@ -437,7 +442,7 @@ function boardFrame(st){
  if(!size?.clientWidth)return {wide:false,W:390,H:780,top:0}
  const wide=matchMedia('(min-width:640px), (min-width:540px) and (orientation:landscape)').matches
  const W=wide?800:390, available=Math.floor(size.clientHeight*W/size.clientWidth)
- const minimum=wide?470:st<6?630:st===7?710:780
+ const minimum=wide?470:st<6?598:570
  const H=Math.max(minimum,available)
  return {wide,W,H,top:wide?66+Math.min(80,(H-470)*.42):0}
 }
@@ -509,7 +514,8 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
   const first=st===6,paid=st>=8
   const topNav=hit('返回',first?'backToCake()':paid?'go(2)':'go(3)',4,4,46,46,stroke('M30 19l-8 8 8 8',ink,2.2))+group((W-390)/2,0,logo)+
    group(W-390,0,hit('返回菜单','resetMenu()',298,4,86,46,tx(341,32,14,'回菜单',blue,550)))
-  const pageTop=heading+box(0,0,W,H,0,'#f3f6fc')+topNav+(wide?stroke('M0 55H800','#dee6f1',1):'')
+  const modeButton=hit('管理端','openAdmin()',51,4,86,45,box(52,12,80,30,15,'#e2ebff')+tx(92,32,14,'管理端',blue,600))
+  const pageTop=heading+box(0,0,W,H,0,'#f3f6fc')+topNav+(paid?modeButton:'')+(wide?stroke('M0 55H800','#dee6f1',1):'')
   const caret=(x,y)=>group(x,y,stroke('M-3-5l5 5-5 5',dim,1.6))
   const cta=(label,fn,y=706)=>hit(label,fn,18,y,354,51,box(18,y,354,51,25.5,blue)+tx(195,y+32,17,label,white,650))
   const mini=(x,y,w,str,fn)=>hit(str,fn,x,y-5,w,42,box(x,y,w,32,16,lt)+tx(x+w/2,y+21,13,str,blue,600))
@@ -531,6 +537,32 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
    const bill=box(wide?18:0,666,wide?354:390,114,wide?18:0,white)+tx(wide?35:23,695,15,'合计',ink,600,'start')+tx(wide?355:365,696,23,'¥'+cost,ink,700,'end')+cta('提交订单','submitOrder()',711)
    if(wide)return pageTop+group(0,top-62,mainTitle+menuBox)+group(0,top-270,notices)+
     group(410,top-305,choose)+group(410,top-392,bill)+'</svg>'
+   if(H<780){
+    // Compact order summary: retain full-width rows, reduce vertical spacing.
+    const f=(H-570)/210, y=88+16*f, extra=38*f, ch=42+9*f, topRows=y+145+extra+10+10*f
+    const compactRow=(n,label,value,fn)=>{
+     const cy=topRows+(n+.5)*ch
+     return hit(label,fn,18,cy-ch/2,354,ch,tx(34,cy+5,15,label,ink,550,'start')+tx(330,cy+5,14,value,dim,500,'end')+caret(347,cy))+(n<3?separator(cy+ch/2):'')
+    }
+    const myOrder=tx(19,y-12,21,'确认订单',ink,700,'start')+tx(370,y-13,13,'ElE 体验店 · 到店自取',blue,600,'end')+
+     box(18,y,354,145+extra,17,white)+group(21,y+4+extra*.22,cake,.27)+
+     tx(132,y+24+extra*.15,16,cut(displayName(v),12),ink,700,'start')+
+     tx(132,y+45+extra*.35,13,sizes[v.s]+' · '+flavor('base',r.base)+'戚风胚 × '+v.q,dim,500,'start')+
+     tx(132,y+66+extra*.55,13,cut([flavor('cream',r.cream),flavor('sauce',r.sauce)].join(' · '),17),dim,500,'start')+
+     tx(33,y+91+extra*.8,13,cut(recipeRows(r).slice(3).map(x=>x[1]).join(' · '),24),dim,500,'start')+
+     separator(y+101+extra)+hit('价格明细','showBreakdown()',21,y+102+extra,210,42,tx(33,y+128+extra,14,`共 ${amt} 件 · 价格明细`,blue,550,'start')+caret(177,y+123+extra))+
+     mini(270,y+107+extra,85,'修改订单','bag()')
+    const fields=box(18,topRows,354,4*ch,17,white)+compactRow(0,'取餐时间',when,'pickupForm()')+
+     compactRow(1,'取餐人',cut(who,7)+' · 尾号 '+tail,'pickupForm()')+
+     compactRow(2,'蛋糕取名与祝福',cut(info.custom||'选填',12),'orderName()')+compactRow(3,'订单备注',cut(info.note||'选填',14),'pickupForm()')
+    const hintY=topRows+ch*4+20+19*f
+    const hints=tx(21,hintY,13,'云朵路 18 号一层 · 示例门店',dim,500,'start')+
+     tx(21,hintY+19+5*f,13,'含乳、蛋、小麦，部分配料含坚果。',dim,500,'start')+
+     tx(21,hintY+38+10*f,13,'使用体验资料，不会实际扣款。',dim,500,'start')
+    const totalBar=box(0,H-91-14*f,390,91+14*f,0,white)+tx(22,H-69-8*f,15,'合计',ink,600,'start')+
+     tx(366,H-68-8*f,21,'¥'+cost,ink,700,'end')+cta('提交订单','submitOrder()',H-61-6*f)
+    return pageTop+myOrder+fields+hints+totalBar+'</svg>'
+   }
    const space=H-780
    return pageTop+group(0,space*.15,mainTitle+menuBox)+group(0,space*.38,choose)+group(0,space*.55,notices)+group(0,space,bill)+'</svg>'
   }
@@ -545,6 +577,12 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
    const payActions=cta('确认模拟支付','pay()',639)+hit('返回修改','go(3)',100,698,190,55,tx(195,731,15,'返回修改',blue,550))
    if(wide)return pageTop+box(18,top+18,354,355,22,white)+group(0,top-39,amountPanel)+
     box(428,top+18,354,230,22,white)+group(410,top-342,paymentInfo)+group(410,top-370,payActions)+'</svg>'
+   if(H<780){
+    const f=(H-570)/210, s=.77+.23*f, amountY=-35*(1-f), shift=-136*(1-f)
+    return pageTop+box(18,61+50*f,354,391+102*f,23,white)+
+     group(195*(1-s),amountY,amountPanel,s)+separator(225+123*f)+group(0,shift,paymentInfo)+
+     group(0,-179*(1-f),payActions)+'</svg>'
+   }
    return pageTop+group(0,(H-780)*.46,box(18,111,354,493,26,white)+amountPanel+separator(348)+paymentInfo)+group(0,H-780,payActions)+'</svg>'
   }
   const progress=info.progress??0
@@ -554,10 +592,16 @@ function gameView(v,st,action='',isHistory=false,manualArt=''){
   const printed=`<defs><clipPath id="printClip"><rect width="450" height="622" rx="26"/></clipPath></defs>`+box(45,70,300,415,19,'#dfe6f4')+slot+navCards
   const saveBtn=hit('保存作品卡','saveOrderedCard()',187,483,167,43,box(207,487,138,35,17.5,blue)+stroke('M232 496v12m-5-5 5 5 5-5m-12 6v4h14v-4',white,1.6)+tx(288,510,14,'保存作品卡',white,600))
   const bottom=tx(45,510,14,amt>1?'我的作品卡 '+(idx+1)+' / '+amt:'我的作品卡',ink,650,'start')+saveBtn+
-    box(18,536,354,166,22,white)+`<g id="kitchen">${trackArt(progress,code,info.phase||0)}</g>`+
+    box(18,536,354,166,22,white)+`<g id="kitchen">${trackArt(progress,code,info.phase||0,info.state)}</g>`+
     hit('订单明细','orderDetails()',18,704,354,46,tx(24,730,13,'订单 '+orderNumber+'  ·  '+when+' 自取',ink,500,'start')+tx(345,730,13,'订单详情',blue,600,'end')+caret(361,725))+
-    tx(195,762,12,'模拟订单 · 24 秒演示制作流程',dim,500)
+    tx(195,762,12,'模拟订单 · 进度与本机管理端同步',dim,500)
   if(wide)return pageTop+group(24,top-53,printed,.88)+group(410,top-430,bottom)+'</svg>'
+  if(H<780){
+   const cardTop=55+10*(H-570)/210
+   const s=(H-295-cardTop)/420
+   // The downloadable image keeps its full resolution. Controls stay full size.
+   return pageTop+group(195*(1-s),cardTop-65*s,printed,s)+group(0,H-780,bottom)+'</svg>'
+  }
   return pageTop+group(0,(H-780)*.32,printed+bottom)+'</svg>'
  }
  const can=st!==1||r.cream
@@ -789,13 +833,14 @@ function lines(list,can=false){
 }
 
 const stepsKitchen=['正在准备','开始制作','装饰打包','可取']
-const kitchenProgress=(order,now=Date.now())=>Math.max(0,Math.min(1,(now-order.id)/24000))
+const kitchenProgress=order=>[.11,.43,.76,1,1,1][stateOf(order)]
 const kitchenStage=p=>Math.min(3,Math.floor(3*p))
-function trackArt(p,code,phase){
+function trackArt(p,code,phase,state){
  const n=kitchenStage(p),done=n===3,accent=done?'#19775e':'#2154bb',text='#1c324b'
  const label=(x,y,size,title,c=text,b=600,align='start')=>`<text x="${x}" y="${y}" text-anchor="${align}" font-size="${size}" font-weight="${b}" fill="${c}">${title}</text>`
  const x=46,span=298,end=x+span*p
- let ui=label(36,566,14,'制作进度',text,600)+label(354,567,18,stepsKitchen[n],accent,700,'end')
+ if(state===5)return label(36,566,14,'订单状态',text)+label(354,567,18,'已取消','#ae3843',700,'end')+label(195,634,15,'本单已取消，无需到店取餐。',text,500,'middle')
+ let ui=label(36,566,14,'制作进度',text,600)+label(354,567,18,state===4?'已取餐':stepsKitchen[n],accent,700,'end')
  ui+=`<defs><clipPath id="movingFill"><rect x="${x}" y="596" width="${span*p+.01}" height="10" rx="5"/></clipPath></defs>
  <rect x="${x}" y="596" width="${span}" height="10" fill="#e6edf7" rx="5"/>
  <g clip-path="url(#movingFill)"><rect x="${x}" y="596" width="${span}" height="10" fill="${accent}"/>`
@@ -808,7 +853,8 @@ function trackArt(p,code,phase){
   else if(i===n)ui+=`<circle cx="${cx}" cy="601" r="4" fill="white"/>`
   ui+=label(cx,633,12.5,state,i<=n?accent:'#77869a',i===n?700:500,'middle')
  })
- if(done)ui+=`<rect x="34" y="646" width="322" height="42" rx="12" fill="#e6f7ee"/>`+label(50,672,14,'取餐码',accent)+label(120,675,22,code,accent,750)+label(341,672,13,'请到取餐台出示',accent,550,'end')
+ if(state===4)ui+=label(195,672,15,'取餐已核销，谢谢光临！',accent,600,'middle')
+ else if(done)ui+=`<rect x="34" y="646" width="322" height="42" rx="12" fill="#e6f7ee"/>`+label(50,672,14,'取餐码',accent)+label(120,675,22,code,accent,750)+label(341,672,13,'请到取餐台出示',accent,550,'end')
  else ui+=label(195,670,14,['正在备齐戚风胚和配料','正在夹入奶油，组装蛋糕','正在装饰蛋糕，准备装盒'][n],text,500,'middle')
  return ui
 }
@@ -844,16 +890,8 @@ function runClock(){
   if(page===4){
    const panel=$('#kitchen')
    const fraction=kitchenProgress(current)
-   if(panel)panel.innerHTML=trackArt(fraction,current.code,Date.now()/28)
+   if(panel)panel.innerHTML=trackArt(fraction,current.code,Date.now()/28,stateOf(current))
    if(fraction>=1)stopClock()
-  }else if(page===2){
-   let active=false
-   orders.forEach((v,i)=>{
-    const state=kitchenStage(kitchenProgress(v)),node=$('#phase'+i)
-    if(node)node.textContent=stepsKitchen[state]
-    if(state<3)active=true
-   })
-   if(!active)stopClock()
   }else stopClock()
  }
  clockId=setInterval(tick,page===4?80:1000);tick()
@@ -915,32 +953,385 @@ function pay(){
  if(page!==3||purchaseMode!==7||!cart.length)return
  if(!slots()[draft.day]?.includes(draft.time)){checkout();pickupForm();$('#err').textContent='原时间已过，请重新确认。';return}
  purchaseMode=0
- current={code:String(1000+Math.floor(Math.random()*9000)),id:Date.now(),items:cart,total:total(),time:draft.day.replace(/今天 |明天 /,'')+' '+draft.time,note:draft.note}
- cardIndex=pick;pick=0;orders.unshift(current);cart=[];draft={};save();go(4)
+ recordSale()
+ cardIndex=pick;pick=0;cart=[];draft={};save();go(4)
 }
 function receipt(){
  if(!current)return go(2)
  const v=current
  cardIndex=Math.min(cardIndex,v.items.length-1)
- const info={amount:v.total,when:v.time,code:v.code,progress:kitchenProgress(v),count:v.items.length,idx:cardIndex,orderNumber:String(v.id).slice(-5)}
+ const info={amount:v.total,when:v.time,code:v.code,progress:kitchenProgress(v),count:v.items.length,idx:cardIndex,orderNumber:orderNo(v),state:stateOf(v)}
  placePage(gameView(asCake(v.items[cardIndex]),8,'',info))
  runClock()
 }
 function cycleCard(dir){cardIndex=(cardIndex+dir+current.items.length)%current.items.length;receipt()}
 function saveOrderedCard(){if(page===4&&current&&orders.includes(current))downloadCard(asCake(current.items[cardIndex]))}
 function orderDetails(){
- pop(`<div class="pad"><h2>订单详情</h2><p>ElE 体验店 · ${esc(current.time)} 自取<br>云朵路 18 号一层（示例门店）</p>${lines(current.items)}<p>${current.note?'备注 · '+esc(current.note):''}</p><div class="row"><small>订单号 E${current.id}</small><b>合计 ¥${current.total}</b></div><p>模拟订单，取餐码仅供演示。</p>${btn('我的订单','go(2)','btn full')}</div>`)
+ pop(`<div class="pad"><h2>订单详情</h2><p>ElE 体验店 · ${esc(current.time)} 自取<br>云朵路 18 号一层（示例门店）</p>${lines(current.items)}<p>${current.note?'备注 · '+esc(current.note):''}</p><div class="row"><small>订单号 ${orderNo(current)}</small><b>合计 ¥${current.total}</b></div><p>模拟订单 · ${clientPhases[stateOf(current)]}</p>${btn('我的订单','go(2)','btn full')}</div>`)
+}
+// One browser is one demo store. The shopping bag and the order ledger
+// are independent so a second tab editing its bag cannot revert a ticket.
+const phases=['待制作','制作中','装饰打包','待取餐','已完成','已取消']
+const clientPhases=['正在准备','开始制作','装饰打包','可取','已取餐','已取消']
+const stepAction=['开始制作','装饰打包','通知取餐','核销取餐']
+const localOrderKey='eleChiffonHistory'
+let memoryOnly=false, toastId, lastClientPage=0, staffTab=0, sectionId=0, sortId=0, term='',samples=null,showSamples=false
+const orderNo=o=>o.no||'T'+String(o.id).slice(-5)
+const units=o=>o.items.reduce((s,x)=>s+x.q,0)
+const stateOf=o=>Number.isInteger(o.state)?o.state:3
+const z2=n=>String(n).padStart(2,'0')
+const clockText=t=>{let d=new Date(t);return z2(d.getHours())+':'+z2(d.getMinutes())}
+const dayText=t=>{let d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日'}
+function pickupStamp(time,origin){
+ const match=time.match(/(\d+)月(\d+)日\s+(\d+):(\d+)/)
+ if(!match)return origin
+ let [,m,d,h,i]=match.map(Number),start=new Date(origin),t=new Date(start.getFullYear(),m-1,d,h,i)
+ if(+t<origin-86400000)t.setFullYear(t.getFullYear()+1)
+ return +t
+}
+const pickupAt=o=>o.pickup||pickupStamp(o.time,o.id)
+function isDay(t,offset=0){
+ const d=new Date();d.setDate(d.getDate()+offset)
+ return d.toDateString()===new Date(t).toDateString()
+}
+function whenPickup(o){
+ const t=pickupAt(o)
+ return (isDay(t)?'今天':isDay(t,1)?'明天':dayText(t))+' '+clockText(t)
+}
+function readLedger(){
+ if(memoryOnly)return
+ try{
+  const data=JSON.parse(localStorage[localOrderKey]||'[]')
+  if(!Array.isArray(data))return
+  orders=data
+  if(current)current=orders.find(o=>o.id===current.id)||current
+ }catch{memoryOnly=true}
+}
+function writeLedger(){
+ if(memoryOnly)return
+ try{localStorage[localOrderKey]=JSON.stringify(orders)}catch{memoryOnly=true}
+}
+function say(text){
+ if(!document.body)return
+ let t=document.querySelector('#eleNotice')
+ if(!t){t=document.createElement('div');t.id='eleNotice';t.setAttribute('role','status');document.body.appendChild(t)}
+ t.textContent=text;t.hidden=false;clearTimeout(toastId)
+ toastId=setTimeout(()=>t.hidden=true,2700)
+}
+function recordSale(){
+ readLedger()
+ const id=Math.max(Date.now(),(orders[0]?.id||0)+1)
+ const occupied=new Set(orders.filter(o=>stateOf(o)<4).map(o=>o.code))
+ let code=Math.floor(1000+Math.random()*9000)
+ for(let j=0;j<9000&&occupied.has(String(code));j++)code=1000+(code-999)%9000
+ let serial=1+orders.reduce((n,o)=>Math.max(n,o.no?parseInt(o.no.slice(1),10)||0:0),0)
+ while(orders.some(o=>orderNo(o)==='T'+String(serial).padStart(4,'0')))serial++
+ const time=draft.day.replace(/今天 |明天 /,'')+' '+draft.time
+ current={id,no:'T'+String(serial).padStart(4,'0'),state:0,events:[[0,id]],code:String(code),items:cart,total:total(),time,pickup:pickupStamp(time,id),who:draft.who,tail:draft.tel.slice(-4),note:draft.note||''}
+ orders.unshift(current);writeLedger()
+ if(memoryOnly)say('浏览器未允许存储，仅本页临时保留订单')
+}
+const tickets=()=>showSamples?samples:orders
+const findTicket=id=>tickets().find(o=>o.id===id)
+function changeState(id,expected,next,code=''){
+ if(!showSamples)readLedger()
+ const o=findTicket(id)
+ if(!o||stateOf(o)!==expected||!((expected>=0&&expected<4&&next===expected+1)||(expected===0&&next===5)))return false
+ if(next===4&&(!/^\d{4}$/.test(String(code))||String(code)!==o.code))return false
+ o.state=next
+ ;(o.events??=[[0,o.id]]).push([next,Date.now()])
+ if(!showSamples)writeLedger()
+ return true
+}
+function returnToOrder(i){current=orders[i];cardIndex=0;go(4)}
+function clientAlert(){
+ const o=orders.find(o=>stateOf(o)===3)||orders.find(o=>stateOf(o)<3)
+ const n=orders.filter(v=>stateOf(v)===3).length
+ return o?'<button class="clientAlert" onclick="returnToOrder('+orders.indexOf(o)+')">'+ico('order')+'<b>'+orderNo(o)+'</b> '+(stateOf(o)===3?(n>1?n+' 单可取':'可取')+' · 查看取餐码':clientPhases[stateOf(o)]+' · 查看进度')+ico('right')+'</button>':''
+}
+function syncClient(){
+ if(page===5&&!showSamples)renderAdmin()
+ if(page===4&&orders.some(o=>o.id===current?.id))receipt()
+ if(page===2)historyPage()
+ if(page<2&&$('#clientStatus'))$('#clientStatus').innerHTML=clientAlert()
+}
+function syncLedger(){
+ const prev=orders.map(o=>o.id+':'+o.state).join(',')
+ readLedger()
+ if(prev!==orders.map(o=>o.id+':'+o.state).join(','))syncClient()
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('storage',e=>{if(e.key===localOrderKey||e.key===null)syncLedger()})
+ window.addEventListener('focus',syncLedger)
+}
+function sampleTickets(){
+ const now=Date.now()
+ return [0,1,2,3,0,1,3,4].map((state,i)=>{
+  const id=now-(i*3+1)*60000,stamp=new Date(now)
+  stamp.setDate(stamp.getDate()+(i===2||i===5?1:0));stamp.setHours(11+i, i%2?30:0,0,0)
+  const v=i%3===1?{i:i%4,s:0,c:0,q:i===1?2:1,msg:''}:demoRecipe([2,0,1,3,0,4,5,0][i])
+  const items=[v]
+  if(i===1||i===6)items.push({i:2,s:0,c:0,q:1,msg:''})
+  if(i===2)v.msg='生日快乐'
+  return {id,no:'T0'+(278-i),who:['小象','阿梨','晨晨','小禾','安安','可可','西西','小林'][i],tail:'0000',time:dayText(stamp)+' '+clockText(stamp),pickup:+stamp,items,total:items.reduce((a,b)=>a+b.q*unit(b),0),state,code:String(8200+i),note:['蛋糕分切 6 份','另配 3 把叉子','','','蜡烛单独放','','',''][i],events:Array.from({length:state+1},(_,j)=>[j,id+j*60000])}
+ })
+}
+
+const storeIcons={
+ switch:'M3 7h17l-4-4m5 14H4l4 4',
+ queue:'M5 4h4m6 0h4v17H5zM9 2h6v4H9zM9 11h6M9 15h4',
+ prep:'M3 12a9 9 0 0 0 18 0zM8 21h8m-5-9 6-9a1.7 1.7 0 0 1 3 2l-5 7',
+ verify:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M7 12l3 3 7-7',
+ report:'M3 3v18h18M8 16v-4m5 4V6m5 10V9',
+ refresh:'M20 9a8 8 0 1 0-.4 7M20 4v5h-5',
+ time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3.5 2',
+ calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m4 0h2m-8 3h2',
+ store:'M4 10v11h16V10M2 10l2-7h16l2 7a3.34 3.34 0 0 1-6.67 0 3.34 3.34 0 0 1-6.66 0A3.34 3.34 0 0 1 2 10ZM9 21v-6h6v6',
+ demo:'M3 4h18v16H3zM10 9l5 3-5 3z',
+ sort:'M8 3v18m-4-4 4 4 4-4m4 4V3m-4 4 4-4 4 4'
+}
+const ki=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+storeIcons[k]+'"/></svg>'
+const staffSections=[['queue','订单'],['prep','备料'],['verify','核销'],['report','报表']]
+const queueTabs=['全部','待制作','制作中','待取餐','预约今日','预约明日','已完成','已取消']
+function matchesTicket(o,j){
+ const s=stateOf(o)
+ return [true,s===0,s===1||s===2,s===3,s<4&&isDay(pickupAt(o)),s<4&&isDay(pickupAt(o),1),s===4,s===5][j]
+}
+function roleHash(admin){
+ if(typeof history==='undefined'||!location.protocol.startsWith('http'))return
+ try{history.replaceState(null,'',location.pathname+location.search+(admin?'#manage':''))}catch{}
+}
+function openAdmin(){
+ if(page===5)return
+ lastClientPage=page;kPage=0;auxPage=0;document.body?.classList.remove('isMenu','pastPage');stopClock();d.close();page=5;term='';staffTab=0;sectionId=0;sortId=0;showSamples=false
+ document.body?.classList.remove('viewOrder');document.body?.classList.add('isStaff')
+ readLedger();roleHash(true);renderAdmin();scrollTo(0,0)
+}
+function leaveAdmin(){
+ showSamples=false;roleHash(false);readLedger();document.body?.classList.remove('isStaff')
+ go(lastClientPage===4&&!orders.some(o=>o.id===current?.id)?2:lastClientPage)
+}
+function staffNavigate(i,tab=0){
+ term='';kPage=0;auxPage=0;staffTab=tab;sectionId=i;renderAdmin();scrollTo(0,0)
+}
+function previewOrders(){
+ showSamples=!showSamples
+ if(showSamples&&!samples)samples=sampleTickets()
+ staffNavigate(0)
+}
+function refreshBoard(){
+ readLedger();renderAdmin();say(showSamples?'已刷新示例看板':'已刷新本机订单')
+}
+const allQty=list=>list.reduce((t,o)=>t+units(o),0)
+function renderAdmin(){
+ if(page!==5)return
+ const list=tickets(),onQueue=sectionId===0
+ const navigation=staffSections.map(([k,v],i)=>'<button onclick="staffNavigate('+i+')" aria-pressed="'+(i===sectionId)+'">'+ki(k)+v+'</button>').join('')
+ let tabs=queueTabs.map((label,j)=>'<button aria-pressed="'+(j===staffTab)+'" onclick="staffNavigate(0,'+j+')">'+label+'<span>'+list.filter(o=>matchesTicket(o,j)).length+'</span></button>').join('')
+ tabs+='<div class="kSelect"><select aria-label="更多订单状态" onchange="staffNavigate(0,Number(this.value))"><option value="0">更多</option>'+queueTabs.slice(4).map((v,i)=>'<option value="'+(i+4)+'" '+(staffTab===i+4?'selected':'')+'>'+v+' '+list.filter(o=>matchesTicket(o,i+4)).length+'</option>').join('')+'</select></div>'
+ const status=showSamples?'示例模式':memoryOnly?'仅当前页面':'本机同步'
+ const top='<div class="kBrand">'+ele+'ElE</div><div class="kStore">'+ki('store')+'ElE 体验店</div><div class="kLive"><i></i>'+status+'</div>'+btn(ki('switch')+'客户端','leaveAdmin()','toCustomer')
+ $('header').innerHTML=top
+ const demo='<button class="kDemo" onclick="previewOrders()" aria-pressed="'+showSamples+'">'+ki('demo')+(showSamples?'退出示例':'示例')+'</button>'
+ const hint=showSamples?'<div class="kSample">示例订单仅供练习，不影响你的订单。<button onclick="previewOrders()">回到本机订单</button></div>':''
+ const toolbar='<div class="kToolbar"><div id="kCount"></div><div class="kTools"><label>'+ico('search')+'<input type="search" id="kSearch" placeholder="单号 / 取餐人 / 尾号" aria-label="搜索订单" value="'+esc(term)+'" oninput="term=this.value;kPage=0;showQueue()"></label><label class="kSort">'+ki('sort')+'<select aria-label="订单排序" onchange="sortId=Number(this.value);kPage=0;showQueue()">'+['最新下单','最早取餐','等待最久'].map((name,i)=>'<option value="'+i+'" '+(i===sortId?'selected':'')+'>'+name+'</option>').join('')+'</select></label><button class="kRefresh" aria-label="刷新订单" onclick="refreshBoard()">'+ki('refresh')+'</button></div></div>'
+ main.innerHTML='<div class="kRail">'+navigation+demo+'</div><div class="kMain">'+hint+(onQueue?'<div class="kTabs">'+tabs+'</div>'+toolbar+'<div id="kBoard"></div>':panelView(list))+'</div>'
+ if(onQueue){
+  showQueue()
+  const strip=$('.kTabs'),mark=$('.kTabs button[aria-pressed="true"]')
+  if(mark&&strip)strip.scrollLeft=Math.max(0,mark.offsetLeft+mark.offsetWidth/2-strip.clientWidth/2)
+ }else layoutPanel()
+}
+function showQueue(){
+ const s=term.trim().toLowerCase()
+ const list=tickets().filter(o=>matchesTicket(o,staffTab)&&(!s||[orderNo(o),o.who,o.tail,...o.items.map(v=>displayName(asCake(v)))].join(' ').toLowerCase().includes(s)))
+ list.sort((a,b)=>sortId===1?pickupAt(a)-pickupAt(b):sortId===2?a.id-b.id:b.id-a.id)
+ $('#kCount').innerHTML='<b>'+list.length+'</b> 单 <i></i> <b>'+allQty(list)+'</b> 件'
+ pagedOrders(list)
+}
+function emptyBoard(filtered){
+ return '<div class="kEmpty">'+ki(filtered?'queue':'store')+'<strong>'+(filtered?'没有符合条件的订单':'还没有收到订单')+'</strong><p>'+(filtered?'切换状态或清除搜索条件后再看。':'在这个浏览器完成模拟支付，订单就会出现在这里。')+'</p><div>'+(filtered?btn('查看全部','staffNavigate(0)','kMainButton'):btn('去客户端点单','leaveAdmin()','kMainButton')+btn('查看示例看板','previewOrders()','kLink'))+'</div></div>'
+}
+function stateChip(o){return '<span class="kPill kState'+stateOf(o)+'">'+phases[stateOf(o)]+'</span>'}
+function ticketAction(o){
+ const s=stateOf(o)
+ if(s>3)return btn('查看详情','ticketDetail('+o.id+')','kAction kInactive')
+ return btn((s===3?ki('verify'):'')+stepAction[s]+(s<3?ico('arrow'):''),'advanceTicket('+o.id+','+s+')','kAction')
+}
+function foodSlip(v,detail=false){
+ const name=v.recipe?displayName(v):products[v.i][0]
+ const spec=v.recipe?recipeRows(v.recipe):[]
+ const lines=spec.map(([k,t])=>'<span><i>'+esc(k)+'</i>'+esc(t)+'</span>').join('')
+ return '<div class="slipItem"><div class="slipTitle"><strong>'+esc(name)+'</strong><span>× '+v.q+'</span></div><div class="slipMeta">'+sizes[v.s]+(v.recipe?' · DIY · 甜感 '+taste(v.recipe).lit+'/5':v.c?' · 生日蜡烛':' · 门店配方')+(detail?' · ¥'+unit(v)*v.q:'')+'</div>'+
+ (v.recipe?'<div class="kRecipe">'+lines+'</div>':'')+(v.msg?'<div class="kMsg">祝福卡 · '+esc(v.msg)+'</div>':'')+'</div>'
+}
+function ticketHTML(o){
+ const state=stateOf(o), stamp=o.events?.at(-1)?.[1]||o.id
+ const elapsed=state>=4?'':Math.max(0,Math.floor((Date.now()-o.id)/60000))
+ return '<div class="kTicket kState'+state+'">'+
+ '<button class="kContent" aria-label="订单详情 '+orderNo(o)+'" onclick="ticketDetail('+o.id+')">'+
+ '<div class="kId"><strong>'+orderNo(o)+'</strong>'+stateChip(o)+'<span>共 '+units(o)+' 件</span>'+ico('right')+'</div>'+
+ '<div class="kWhen">'+ki('calendar')+'<b>'+whenPickup(o)+' 自取</b><span>'+ki('time')+(state>=4?clockText(stamp):'<span data-wait="'+o.id+'">'+(elapsed===0?'刚刚':elapsed<60?elapsed+' 分钟':Math.floor(elapsed/60)+' 小时')+'</span>')+'</span></div>'+
+ '<div class="kItems">'+o.items.map(v=>foodSlip(v)).join('')+(o.note?'<div class="kMsg">备注 · '+esc(o.note)+'</div>':'')+'</div></button>'+
+ '<div class="kFoot"><span>'+esc(o.who||'体验顾客')+(o.tail?' · '+esc(o.tail):'')+'</span><span>¥'+o.total+'</span></div>'+ticketAction(o)+'</div>'
+}
+function ticketDetail(id){
+ const o=findTicket(id)
+ if(!o)return
+ const trail=(o.events||[]).map(([s,t])=>'<div class="kPair"><span>'+phases[s]+'</span><span>'+dayText(t)+' '+clockText(t)+'</span></div>').join('')
+ const s=stateOf(o)
+ pop('<div class="pad kSheet kState'+s+'"><div class="kId"><strong>'+orderNo(o)+'</strong>'+stateChip(o)+'</div><p>'+esc(o.time)+' 到店自取 · '+esc(o.who||'体验顾客')+(o.tail?' · 尾号 '+esc(o.tail):'')+'</p>'+
+ o.items.map(x=>foodSlip(x,true)).join('')+(o.note?'<div class="kMsg">备注 · '+esc(o.note)+'</div>':'')+
+ '<div class="kPair"><b>共 '+units(o)+' 件</b><b>合计 ¥'+o.total+'</b></div><div class="kTrail">'+trail+'</div>'+
+ (s<4?ticketAction(o):'')+(s===0?btn('取消订单','confirmVoid('+o.id+')','kVoid'):'')+'</div>')
+}
+function confirmVoid(id){
+ const o=findTicket(id);if(!o)return
+ pop('<div class="pad kSheet"><h2>取消 '+orderNo(o)+'？</h2><p>取消后会同步显示在客户端，订单仍可在「已取消」中查看。</p>'+btn('保留订单','d.close()','btn full')+btn('确认取消订单','finishChange('+id+',0,5)','kVoid')+'</div>')
+}
+function advanceTicket(id,state){
+ const o=findTicket(id);if(!o)return
+ if(state===3)return verifyDialog(id)
+ finishChange(id,state,state+1)
+}
+function finishChange(id,prev,next,code){
+ const ok=changeState(id,prev,next,code)
+ d.close();renderAdmin()
+ const msg=['','已开始制作','已进入装饰打包','已通知取餐，客户端可查看取餐码','核销成功，订单已完成','已取消订单']
+ say(ok?orderNo(findTicket(id))+' · '+msg[next]:'状态已变化，已刷新订单')
+}
+function verifyForm(id){
+ return '<form class="kVerify" onsubmit="event.preventDefault();verifyOrder('+id+')"><label for="kPin">四位取餐码</label><input id="kPin" inputmode="numeric" type="text" maxlength="4" autocomplete="off" pattern="[0-9]{4}" required placeholder="····" aria-label="四位取餐码"><div id="kProblem" role="alert"></div><button class="kMainButton" type="submit">'+ki('verify')+'确认核销</button></form>'
+}
+function verifyDialog(id){
+ const o=findTicket(id);if(!o)return
+ pop('<div class="kSheet pad"><h2>核销取餐</h2><p>'+orderNo(o)+' · '+units(o)+' 件 · '+esc(o.who||'体验顾客')+'</p>'+verifyForm(id)+'<p>'+(showSamples?'示例取餐码 '+o.code:'请核对客户作品卡下方的取餐码。')+'</p></div>')
+ $('#kPin').focus()
+}
+function verifyOrder(id){
+ const code=$('#kPin').value.trim()
+ if(!showSamples)readLedger()
+ const found=tickets().filter(o=>stateOf(o)===3&&o.code===code&&(!id||o.id===id))
+ if(found.length!==1){$('#kProblem').textContent=found.length>1?'有重复号码，请从对应订单核销。':'取餐码不匹配，或该订单尚不可取。';return}
+ if(!id){verifyDialog(found[0].id);$('#kPin').value=code;return}
+ finishChange(id,3,4,code)
+}
+function panelView(list){
+ if(sectionId===2){
+  const ready=list.filter(o=>stateOf(o)===3)
+  return '<div class="kPage kRedeem"><h2>取餐核销</h2><div class="kVerifyPanel">'+verifyForm(0)+'</div><h3>待取餐 · '+ready.length+' 单</h3><div class="kGrid">'+ready.map(ticketHTML).join('')+'</div></div>'
+ }
+ if(sectionId===1){
+  const working=list.filter(o=>stateOf(o)<3),grouped=new Map()
+  for(const o of working)for(const v of o.items){
+   const parts=v.recipe?[['戚风胚',sizes[v.s]+' · '+flavor('base',v.recipe.base)],...['cream','sauce','fruit','top'].flatMap(k=>valuesOf(v.recipe,k).filter(id=>id!=='none').map(id=>[fields[keysDIY.indexOf(k)],flavor(k,id)])),...(v.recipe.level?[['糖浆',flavor('syrup',v.recipe.syrup)+' '+levelText(v.recipe.level)]]:[])]:[['门店成品',products[v.i][0]+' · '+sizes[v.s]],...(v.c?[['装饰','生日蜡烛']]:[])]
+   for(const [key,name] of parts){
+    if(!grouped.has(key))grouped.set(key,new Map())
+    const bucket=grouped.get(key);bucket.set(name,(bucket.get(name)||0)+v.q)
+   }
+  }
+  return '<div class="kPage"><h2>备料清单</h2><p>待制作和制作中的 '+working.length+' 单，共 '+allQty(working)+' 件。数量按使用该材料的蛋糕份数统计。</p><div class="kGrid">'+[...grouped].map(([title,items])=>'<div class="kBox"><h3>'+title+'</h3>'+[...items].map(([n,q])=>'<div class="kPair"><span>'+esc(n)+'</span><b>× '+q+'</b></div>').join('')+'</div>').join('')+'</div>'+(!working.length?'<div class="kBox">暂无需要准备的材料</div>':'')+'</div>'
+ }
+ const today=list.filter(o=>isDay(o.id)),valid=today.filter(o=>stateOf(o)!==5),amount=valid.reduce((sum,o)=>sum+o.total,0)
+ const summary=[['今日下单',today.length+' 单'],['有效商品',allQty(valid)+' 件'],['模拟订单金额','¥'+amount],['已取消',today.length-valid.length+' 单']]
+ return '<div class="kPage kReport"><h2>今日报表</h2><p>'+dayText(Date.now())+' · 按本机下单时间统计，金额不含已取消订单。</p><div class="kGrid">'+summary.map(x=>'<div class="kBox"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div><div class="kBox"><h3>今日订单状态</h3>'+phases.map((name,i)=>'<div class="kPair"><span>'+name+'</span><b>'+today.filter(o=>stateOf(o)===i).length+' 单</b></div>').join('')+'</div></div>'
+}
+if(typeof window!=='undefined')setInterval(()=>{
+ if(page===5)document.querySelectorAll('[data-wait]').forEach(el=>{
+ const m=Math.max(0,Math.floor((Date.now()-Number(el.dataset.wait))/60000))
+ el.textContent=m===0?'刚刚':m<60?m+' 分钟':Math.floor(m/60)+' 时 '+m%60+' 分'
+ })
+},15000)
+
+let menuPage=0,kPage=0,historyIndex=0,auxPage=0
+function pager(index,pages,action){
+ if(pages<2)return ''
+ return '<div class="flip"><button aria-label="上一页" '+(index?'':'disabled')+' onclick="'+action+'(-1)">'+ico('right')+'</button><span>'+(index+1)+' / '+pages+'</span><button aria-label="下一页" '+(index+1<pages?'':'disabled')+' onclick="'+action+'(1)">'+ico('right')+'</button></div>'
+}
+function shiftMenu(n){menuPage+=n;fitMenu()}
+function shiftK(n){kPage+=n;showQueue()}
+function shiftHistory(n){historyIndex+=n;historyPage()}
+function fitMenu(){
+ const box=$('.items')
+ if(page>1||!box?.clientHeight)return
+ const cards=[...box.querySelectorAll('article')],foods=$('.foods')
+ if(!cards.length)return
+ const h=box.clientHeight-$('.items .title').offsetHeight, cols=innerWidth>970?2:1
+ const need=Math.ceil(cards.length/cols), min=innerWidth>650?95:77
+ const rows=need*min<=h?need:Math.max(1,Math.floor((h-38)/min))
+ const size=rows*cols,pages=Math.ceil(cards.length/size)
+ menuPage=Math.max(0,Math.min(menuPage,pages-1))
+ cards.forEach((c,i)=>{c.hidden=Math.floor(i/size)!==menuPage})
+ $('#menuFlip').innerHTML=pager(menuPage,pages,'shiftMenu')
+ const rowH=Math.min(165,Math.floor((h-(pages>1?38:0))/rows))
+ foods.style.setProperty('--itemH',rowH+'px')
+ foods.style.setProperty('--pic',Math.max(37,Math.min(rowH-12,innerWidth<650?innerWidth*.205:126))+'px')
+ foods.classList.toggle('tight',rowH<95)
+}
+function pagedOrders(list){
+ const area=$('#kBoard')
+ if(!area)return
+ if(!list.length){area.innerHTML=emptyBoard(!!tickets().length);return}
+ const width=area.clientWidth||1200,height=(area.clientHeight||670)-15
+ const cols=Math.max(1,Math.min(5,Math.floor((width-10)/287)))
+ let rows=height>=666?2:height>=565&&list.length>cols?2:1
+ if(list.length<=cols)rows=1
+ const size=cols*rows,pages=Math.ceil(list.length/size)
+ kPage=Math.min(Math.max(0,kPage),pages-1)
+ const h=Math.floor((height-(pages>1?40:0)-(rows-1)*13)/rows)
+ area.innerHTML='<div class="kGrid '+(h<385?'kSmall':'')+'" style="--kCols:'+cols+';--kRows:'+rows+';--kLimit:'+(rows===1?Math.min(485,h):height)+'px">'+list.slice(kPage*size,(kPage+1)*size).map(ticketHTML).join('')+'</div>'+pager(kPage,pages,'shiftK')
+ area.querySelectorAll?.('.kItems').forEach(el=>el.classList.toggle('kCut',el.scrollHeight>el.clientHeight+2))
 }
 function historyPage(){
- main.innerHTML='<div class="page"><div class="row"><h2>我的订单</h2>'+btn('返回菜单','resetMenu()','soft')+'</div>'+(orders.length?orders.map((v,i)=>`<div class="box"><div class="row"><b>${esc(v.time)} 自取</b><small id="phase${i}">${stepsKitchen[kitchenStage(kitchenProgress(v))]}</small></div>${lines(v.items)}<p>模拟订单 · 合计 ¥${v.total}</p><div class="row">${btn('再来一单','again('+i+')','soft')}${btn('作品卡与进度','cardIndex=0;current=orders['+i+'];go(4)')}</div></div>`).join(''):'<div class="center">'+ele+'<p>还没有订单</p>'+btn('去点单','go(1)')+'</div>')+'</div>'
- runClock()
+ const per=Math.max(1,Math.floor(((typeof innerHeight==='number'?innerHeight:700)-220)/148))
+ const totalPages=Math.ceil(orders.length/per)
+ historyIndex=Math.min(Math.max(0,totalPages-1),Math.max(0,historyIndex))
+ const offset=per*historyIndex
+ const cards=orders.slice(offset,offset+per).map((v,n)=>{
+  const i=offset+n
+  const names=v.items.map(t=>displayName(asCake(t))+' × '+t.q).join('、')
+  return '<div class="hCard"><div class="kId"><b>'+orderNo(v)+'</b>'+stateChip(v)+'<span>'+esc(whenPickup(v))+' 自取</span></div><div class="hNames">'+esc(names)+'</div><div class="kFoot"><b>¥'+v.total+'</b><div>'+btn('再来一单','again('+i+')','kLink')+btn('作品卡与进度','returnToOrder('+i+')','hLink')+'</div></div></div>'
+ }).join('')
+ main.innerHTML='<div class="historyList"><div class="row"><h2>我的订单</h2>'+btn('返回菜单','resetMenu()','kLink')+'</div>'+(cards||'<div class="kEmpty">'+ki('queue')+'<strong>还没有订单</strong>'+btn('去点单','go(1)','kLink')+'</div>')+pager(historyIndex,totalPages,'shiftHistory')+'</div>'
+}
+function resizeAvailable(){
+ if(typeof window==='undefined'||!window.innerHeight)return
+ const root=document.documentElement, vv=window.visualViewport
+ const h=Math.floor(Math.min(innerHeight,(vv&&Math.abs(vv.scale-1)<.03?vv.height:innerHeight)))
+ root.style.setProperty('--viewH',h+'px')
+ root.classList.toggle('lowRoom',h<630);root.classList.toggle('veryLow',h<490)
+ if(page===5){if(!sectionId)showQueue();else layoutPanel()}
+ else if(page===2)historyPage()
+ else if(page<2)fitMenu()
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('resize',resizeAvailable)
+ window.visualViewport?.addEventListener('resize',resizeAvailable)
+}
+function shiftAux(n){auxPage+=n;layoutPanel()}
+function layoutPanel(){
+ const panel=$('.kPage'),grid=$('.kPage .kGrid')
+ if(!panel?.clientHeight||!grid||sectionId===3)return
+ const items=[...grid.children]
+ if(!items.length)return
+ const columns=Math.max(1,Math.min(4,Math.floor((grid.clientWidth+10)/276)))
+ const free=panel.getBoundingClientRect().bottom-grid.getBoundingClientRect().top-12
+ const height=sectionId===3?84:sectionId===2?320:235
+ const rows=Math.max(1,Math.floor((free-(items.length>columns?46:0))/(height+10)))
+ const size=columns*rows, pages=Math.ceil(items.length/size)
+ auxPage=Math.max(0,Math.min(auxPage,pages-1))
+ grid.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))'
+ items.forEach((el,i)=>el.hidden=Math.floor(i/size)!==auxPage)
+ panel.querySelector('.flip')?.remove()
+ if(pages>1)grid.insertAdjacentHTML('afterend',pager(auxPage,pages,'shiftAux'))
 }
 
-
 go(0)
+resizeAvailable()
+if(typeof location!=='undefined'&&location.hash==='#manage')openAdmin()
 
 async function shareWorkshop(b){
-const url=location.origin+location.pathname,title='ElE · DIY 戚风蛋糕工坊';
+const url=location.origin+location.pathname+location.search,title='ElE · DIY 戚风蛋糕工坊';
 if(navigator.share)try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(url);const original=b.innerHTML;b.textContent='已复制';setTimeout(()=>b.innerHTML=original,2000)}
 catch(e){pop('<div class="pad"><h2>分享蛋糕工坊</h2><p>长按复制下方链接，或点微信右上角的「…」发送给朋友。</p><input aria-label="试用链接" readonly onclick="this.select()" value="'+esc(url)+'">'+btn('完成','d.close()','btn full')+'</div>')}
